@@ -27,13 +27,17 @@ The folder `examples` holds the same files from our run for comparison.
 
 The interaction is
 
-$$\mathcal{L} = -Y_\ell\,\bar{\nu}_\ell P_R F S_1^* + \mathrm{h.c.}$$
+```math
+\mathcal{L} = -Y_\ell\,\bar{\nu}_\ell P_R F S_1^* + \mathrm{h.c.}
+```
 
 with a Dirac fermion $F$ and a complex scalar $S_1$. The lighter of the two is the DM and the heavier one is the mediator. The scalar is a mixture of a singlet and the neutral component of a doublet. The mixing angle $s_\theta$ fixes its coupling to the $Z$.
 
 A coupling is excluded if
 
-$$L_{\rm DM} > L_\nu$$
+```math
+L_{\rm DM} > L_\nu
+```
 
 one second after the bounce, where both luminosities are those for a distant observer. The condition has to hold in both models of the core.
 
@@ -46,8 +50,8 @@ one second after the bounce, where both luminosities are those for a distant obs
 
 | Command | Result |
 |---|---|
-| `python run_bound.py --dm scalar --flavor tau --ratio 16` | Scalar DM with $m_F = 16\,m_{S_1}$, the supernova region of Fig. 8 for $Y_\tau$. The ratios for $Y_e$ and $Y_\mu$ are 13 and 12. |
-| `python run_bound.py --dm fermion --flavor tau --ratio 40` | Fermion DM with $m_{S_1} = 40\,m_F$, the supernova region of Fig. 9 for $Y_\tau$. The ratios for $Y_e$ and $Y_\mu$ are 40 and 25. |
+| `python run_bound.py --dm scalar --flavor tau --ratio 16` | Scalar DM with $m_F = 16 m_{S_1}$, the supernova region of Fig. 8 for $Y_\tau$. The ratios for $Y_e$ and $Y_\mu$ are 13 and 12. |
+| `python run_bound.py --dm fermion --flavor tau --ratio 40` | Fermion DM with $m_{S_1} = 40 m_F$, the supernova region of Fig. 9 for $Y_\tau$. The ratios for $Y_e$ and $Y_\mu$ are 40 and 25. |
 | `python run_bound.py --dm fermion --mediator 10000` | A mediator with a mass of 10 GeV |
 | `python run_bound.py --dm scalar --sin-theta 0` | Scalar DM without the exchange of the $Z$ |
 | `python run_bound.py --dm fermion --ratio 40 --point 10 1e-3` | One DM mass in MeV and one coupling, which takes a few seconds |
@@ -111,7 +115,7 @@ The command `python tests/test_supernova.py` runs the tests in about one minute.
 
 - The core is a fixed background. The code does not follow its cooling.
 - Above the upper edge the DM is trapped. It can still transport heat inside the core. The criterion does not test this, and the region above the upper edge is therefore not shown as excluded.
-- Dark particles that are light and strongly coupled leave the core with the neutrinos and carry a similar luminosity. For $m_{S_1} = 40\,m_F$ and $m_F$ below 0.2 MeV the luminosity stays between 1.0 and 1.1 $L_\nu$ for all large couplings, and the upper edge has no meaning there.
+- Dark particles that are light and strongly coupled leave the core with the neutrinos and carry a similar luminosity. For $m_{S_1} = 40 m_F$ and $m_F$ below 0.2 MeV the luminosity stays between 1.0 and 1.1 $L_\nu$ for all large couplings, and the upper edge has no meaning there.
 - The profiles of the cores were read from published figures. They are not the data of the simulations.
 - The exchange of the Higgs boson, the heavier scalar states of the doublet and the production of $S_1$ pairs in $e^+e^-$ annihilation are not included.
 
