@@ -1,0 +1,137 @@
+# SN1987A-NuDM
+
+This code computes the bound on the interaction of dark matter (DM) with neutrinos from the energy loss of SN 1987A. It accompanies the paper *Probing Neutrino-Dark Matter Interactions using Spikes: Matter Potential, Flavor Composition, and Radiative Neutrino Mass* (arXiv number to be added) and reproduces the supernova bound of its Figs. 7, 8 and 9.
+
+![Region excluded by SN 1987A for a heavy mediator](examples/both_tau_heavy.png)
+
+## Quick start
+
+The code needs Python 3.9 or later with numpy, scipy and matplotlib. There is nothing to compile.
+
+```
+git clone https://github.com/aathapa5/SN1987A-NuDM.git
+cd SN1987A-NuDM
+python -m pip install -r requirements.txt
+python run_bound.py
+```
+
+The last command computes the figure above, with the excluded regions of Fig. 7 of the paper. This takes three to five minutes on four processors. The folder `results` then contains
+
+- `both_tau_heavy.pdf` and `.png` with the figure,
+- `both_tau_heavy_edges.csv` with the excluded range of the coupling for each DM mass,
+- `both_tau_heavy.csv` with the luminosity for every mass and coupling of the scan.
+
+The folder `examples` holds the same files from our run for comparison.
+
+## Model
+
+The interaction is
+
+$$\mathcal{L} = -Y_\ell\,\bar{\nu}_\ell P_R F S_1^* + \mathrm{h.c.}$$
+
+with a Dirac fermion $F$ and a complex scalar $S_1$. The lighter of the two is the DM and the heavier one is the mediator. The scalar is a mixture of a singlet and the neutral component of a doublet. The mixing angle $s_\theta$ fixes its coupling to the $Z$.
+
+A coupling is excluded if
+
+$$L_{\rm DM} > L_\nu$$
+
+one second after the bounce, where both luminosities are those for a distant observer. The condition has to hold in both models of the core.
+
+| Name | Core | Highest temperature | $L_\nu$ in all flavors |
+|---|---|---|---|
+| `hot` | 20 solar masses | 58 MeV | 7.1 × 10<sup>52</sup> erg/s |
+| `cold` | 18.8 solar masses | 39 MeV | 4.4 × 10<sup>52</sup> erg/s |
+
+## Other cases
+
+| Command | Result |
+|---|---|
+| `python run_bound.py --dm scalar --flavor tau --ratio 16` | Scalar DM with $m_F = 16\,m_{S_1}$, the supernova region of Fig. 8 for $Y_\tau$. The ratios for $Y_e$ and $Y_\mu$ are 13 and 12. |
+| `python run_bound.py --dm fermion --flavor tau --ratio 40` | Fermion DM with $m_{S_1} = 40\,m_F$, the supernova region of Fig. 9 for $Y_\tau$. The ratios for $Y_e$ and $Y_\mu$ are 40 and 25. |
+| `python run_bound.py --dm fermion --mediator 10000` | A mediator with a mass of 10 GeV |
+| `python run_bound.py --dm scalar --sin-theta 0` | Scalar DM without the exchange of the $Z$ |
+| `python run_bound.py --dm fermion --ratio 40 --point 10 1e-3` | One DM mass in MeV and one coupling, which takes a few seconds |
+
+The options `--masses` and `--couplings` change the grids. The command `python run_bound.py --help` explains all options.
+
+The same calculation in Python is
+
+```python
+from supernova import Model
+
+model = Model(dm='fermion', m=10, M=400, flavor='tau', core='hot')     # masses in MeV
+L = model.luminosity(1e-3)                                             # erg/s for the coupling |Y| = 1e-3
+print(L/model.core.L_nu)
+```
+
+The function `supernova.scan_mass` returns the excluded range of the coupling for one pair of masses.
+
+## Your own core
+
+Write a file `profiles/NAME.csv` with the columns `r_km`, `T_MeV`, `rho_g_cm3`, `mu_nue_MeV` and, for a core with muons, `mu_numu_MeV`, from the center to a radius outside the neutrino sphere. The command
+
+```
+python run_bound.py --core NAME 5e52
+```
+
+computes the bound with this core instead of the other two, where the last number is the neutrino luminosity for a distant observer in erg/s. In Python the same core is
+
+```python
+from supernova import Core, Model
+
+core = Core('NAME', L_nu=5e52)
+model = Model(dm='scalar', m=20, M=1e4, flavor='mu', core=core)
+```
+
+The neutrino sphere is the radius at which thermal neutrinos of all flavors radiate this luminosity. It must lie between 16 and 24 km, because the zones are chosen for this range. The file [profiles/README.md](profiles/README.md) gives the sources of the two cores that come with the code.
+
+## Method
+
+The code solves the stationary transport equation of the DM in radial zones and energy groups.
+
+- **Production and annihilation.** Pairs of DM particles come from $\nu\bar\nu$ annihilation, with Fermi-Dirac distributions and Pauli blocking. If the mediator is light enough, its pairs are included as well. For $S_1$ the exchange of the $Z$ adds the annihilation of all three neutrino flavors, with the interference, and the bremsstrahlung of nucleons.
+- **Collisions with neutrinos.** Scattering away from the pole of the mediator gives the DM a thermal energy. On the pole the DM is captured into the mediator, which is followed as a second kind of particle until it decays.
+- **Collisions with nucleons.** They act on $S_1$ through the exchange of the $Z$.
+- **Gravity.** The energy at infinity is constant along a path. Particles that are bound by gravity do not reach the observer.
+- **Flow of the neutrinos.** DM that is coupled to the neutrinos drifts outwards with them.
+- **Transport.** The first two angular moments of the transport equation are solved with an Eddington factor that connects the opaque center with free streaming outside. The two helicities of $F$ are followed separately. The density of the antiparticles enters the annihilation, and the equations are repeated until it no longer changes.
+
+The luminosity counts the energy of all dark particles that cross the neutrino sphere and escape from gravity.
+
+## Checks
+
+The command `python tests/test_supernova.py` runs the tests in about one minute.
+
+- The figures of the paper were made with an earlier implementation of the same method. The edges of the excluded regions agree with it within 3%, in $|Y|^2/M^2$ for a heavy mediator and in $|Y|$ for the mass ratios of Figs. 8 and 9. The difference is larger next to the points where a region closes, because the edges are steep there.
+- For scalar DM and for light mediators the luminosities of the earlier implementation agree within about 30% with a Monte Carlo simulation of single particles.
+- For small couplings and light DM the luminosity agrees within 2% with the volume integral of the production rate.
+- Twice as many zones and 60 instead of 40 energy groups change the luminosity by about 1%.
+
+## Limits of the calculation
+
+- The core is a fixed background. The code does not follow its cooling.
+- Above the upper edge the DM is trapped. It can still transport heat inside the core. The criterion does not test this, and the region above the upper edge is therefore not shown as excluded.
+- Dark particles that are light and strongly coupled leave the core with the neutrinos and carry a similar luminosity. For $m_{S_1} = 40\,m_F$ and $m_F$ below 0.2 MeV the luminosity stays between 1.0 and 1.1 $L_\nu$ for all large couplings, and the upper edge has no meaning there.
+- The profiles of the cores were read from published figures. They are not the data of the simulations.
+- The exchange of the Higgs boson, the heavier scalar states of the doublet and the production of $S_1$ pairs in $e^+e^-$ annihilation are not included.
+
+## Files
+
+| File | Content |
+|---|---|
+| `run_bound.py` | Scan, tables and figure |
+| `supernova/core.py` | Profiles, redshift, neutrino sphere and flow of the neutrinos |
+| `supernova/rates.py` | Cross sections and rates |
+| `supernova/transport.py` | Transport equation and luminosity |
+| `supernova/bound.py` | Excluded range of the coupling |
+| `profiles` | The two cores |
+| `examples` | Tables and figures of our runs |
+| `tests` | Tests and reference luminosities |
+
+## References
+
+- The criterion and the cold core are described in A. Caputo, G. Raffelt and E. Vitagliano, [arXiv:2109.03244](https://arxiv.org/abs/2109.03244). The simulation of this core is from R. Bollig, W. DeRocco, P. W. Graham and H.-T. Janka, [arXiv:2005.07141](https://arxiv.org/abs/2005.07141).
+- The hot core is described in C. V. Cappiello, P. S. B. Dev and A. V. Patwardhan, [arXiv:2503.09691](https://arxiv.org/abs/2503.09691). Another public code for DM that couples to neutrinos is [SupernovaDM](https://github.com/ccapp413/SupernovaDM), which belongs to [arXiv:2611.17604](https://arxiv.org/abs/2611.17604).
+- The rate of nucleon bremsstrahlung is from T. A. Thompson, A. Burrows and J. E. Horvath, [astro-ph/0003054](https://arxiv.org/abs/astro-ph/0003054).
+
+If you use this code, please cite the paper. The code is available under the [MIT License](LICENSE). It was written with the help of Claude Opus 5.6 (Anthropic).

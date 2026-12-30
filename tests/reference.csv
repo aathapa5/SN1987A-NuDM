@@ -1,0 +1,15 @@
+dm,flavor,m_MeV,M_MeV,core,abs_Y,L_over_Lnu
+scalar,tau,10,300000,hot,0.309166,58.7042
+scalar,tau,10,300000,cold,6.08568,1.23812
+scalar,tau,100,300000,hot,1.91004,1.54313
+scalar,tau,150,300000,cold,0.003,1.18335
+scalar,tau,20,320,hot,1.31114e-06,21.3653
+scalar,tau,20,320,hot,0.00548125,1.0659
+scalar,e,53,689,cold,3.98107e-07,15.1053
+scalar,e,53,689,cold,0.00801217,1.13299
+scalar,mu,5.4,64.8,cold,1e-07,9.2193
+fermion,tau,9.3,372,cold,0.000295522,2.49691
+fermion,tau,9.3,372,cold,0.0191651,0.962764
+fermion,tau,0.95,38,hot,1.31114e-06,259.7
+fermion,mu,65,1625,hot,0.00159122,252.76
+fermion,e,3.2,128,cold,1.15878e-05,1.02742
