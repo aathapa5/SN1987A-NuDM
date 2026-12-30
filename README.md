@@ -15,7 +15,7 @@ python -m pip install -r requirements.txt
 python run_bound.py
 ```
 
-The last command computes the figure above, with the excluded regions of Fig. 7 of the paper. This takes three to five minutes on four processors. The folder `results` then contains
+The last command computes the figure above, with the excluded regions of Fig. 7 of the paper. The program uses all processor cores of the computer, with one dark matter mass on each core at a time, and takes three to five minutes on four cores. The option `--workers 2` limits it to two cores. The folder `results` then contains
 
 - `both_tau_heavy.pdf` and `.png` with the figure,
 - `both_tau_heavy_edges.csv` with the excluded range of the coupling for each DM mass,
