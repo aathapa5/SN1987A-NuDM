@@ -27,6 +27,85 @@ def test_pair_cross_sections():
             assert np.isclose(rates.pairs_of_scalars(s, m, M, G_Z)[power], scalars, rtol=1e-6)
 
 
+def test_leptons_like_neutrinos():
+    """With the couplings of a neutrino and without a mass, the rates of charged leptons are those of neutrinos."""
+    m, T, mu, G_Z = 30., 40., 25., 1e-12
+    E = m + T*np.array([0.5, 2., 6.])
+    V, A = rates.LEPTON_V, rates.LEPTON_A
+    rates.LEPTON_V, rates.LEPTON_A = 0.5, 0.5
+    try:
+        for sign in (1, -1):
+            opacity, transport = [table[2, 0] for table in rates.collisions('s', E, m, np.inf, T, sign*mu, G_Z)]
+            x, w = rates.gauss(40)
+            for e, k, turned in zip(E, opacity, transport):
+                parts = [np.array(rates.lepton_kernel(e, a + (b - a)*x*x, m, T, sign*mu, 1e-3, G_Z))@(2*(b - a)*x*w)
+                         for a, b in ((m, e), (e, e + 30*T))]
+                total, cosine = np.sum(parts, 0)
+                assert np.isclose(total, k, rtol=0.02) and np.isclose(total - cosine, turned, rtol=0.02)
+        pairs = rates.lepton_pairs(E, m, T, mu, 1e-3, G_Z)
+        neutrinos = rates.annihilation(E, m, 1, T, mu, lambda s: rates.pairs_of_scalars(s, m, HEAVY, G_Z)[2:])[0]
+        assert np.allclose(pairs, neutrinos, rtol=0.02)
+    finally:
+        rates.LEPTON_V, rates.LEPTON_A = V, A
+
+
+def test_charged_leptons():
+    """Rates of S1 with electrons and muons against a Monte Carlo integration over the phase space with explicit Dirac matrices."""
+    random, n, G_Z = np.random.default_rng(1), 200000, 1e-12
+    pauli = np.array([[[0, 1], [1, 0]], [[0, -1j], [1j, 0]], [[1, 0], [0, -1]]])
+    gamma = [np.kron(np.diag([1, -1]), np.eye(2))] + [np.kron(np.array([[0, 1], [-1, 0]]), x) for x in pauli]
+    gamma5 = 1j*gamma[0]@gamma[1]@gamma[2]@gamma[3]
+    metric = np.array([1, -1, -1, -1])
+    slash = lambda k: np.einsum('ni,i,iab->nab', k, metric, np.array(gamma))
+    dot = lambda a, b: (a*b*metric).sum(1)
+    left, right = [V*(np.eye(4) - sign*gamma5)/2 for V, sign in (((rates.LEPTON_V + rates.LEPTON_A)/2, 1), ((rates.LEPTON_V - rates.LEPTON_A)/2, -1))]
+
+    def square(K, out, other, m_l, sign):
+        """Sum over the spins of |ubar(out) Kslash (g_L P_L + g_R P_R) w|^2 with w = u(other) for sign = 1 and w = v(other) for sign = -1."""
+        vertex = slash(K)@(left + right)
+        conjugate = gamma[0]@np.conj(np.swapaxes(vertex, 1, 2))@gamma[0]
+        return np.einsum('nab,nbc,ncd,nda->n', slash(out) + m_l*np.eye(4), vertex, slash(other) + sign*m_l*np.eye(4), conjugate).real
+
+    def directions():
+        c, phi = random.uniform(-1, 1, n), random.uniform(0, 2*np.pi, n)
+        return np.stack([np.sqrt(1 - c*c)*np.cos(phi), np.sqrt(1 - c*c)*np.sin(phi), c], 1)
+
+    def decay(P, m1, m2):
+        """Two particles with the total momentum P, isotropic in their rest frame, and the volume of the phase space."""
+        M = np.sqrt(np.maximum(dot(P, P), (m1 + m2)**2))
+        k = np.sqrt(np.maximum((M**2 - (m1 + m2)**2)*(M**2 - (m1 - m2)**2), 0))/(2*M)
+        e, k3 = np.sqrt(k*k + m1*m1), k[:, None]*directions()
+        along = (P[:, 1:]*k3).sum(1)/M
+        first = np.c_[(P[:, 0]*e)/M + along, k3 + P[:, 1:]/M[:, None]*(along/(P[:, 0]/M + 1) + e)[:, None]]
+        return first, P - first, k/M/(4*np.pi)
+
+    for m, m_l, T, mu, E in ((20., 0.511, 50., 150., 120.), (100., 0.511, 38., 165., 180.), (150., 105.658, 38., 100., 220.)):
+        p = np.sqrt(E*E - m*m)
+        incoming = np.tile([E, 0, 0, p], (n, 1))
+        # the density of the partners is p2^2 dp2 f/(2 pi^2), sampled with the distribution x exp(-x/T)/T^2 of their kinetic energy x
+        x = random.gamma(2, T, n)
+        e2, p2 = m + x, np.sqrt(x*(x + 2*m))
+        partner = np.c_[e2, p2[:, None]*directions()]
+        lepton, antilepton, volume = decay(incoming + partner, m_l, m_l)
+        weight = 2*p2/(8*np.pi**2)*np.exp(-e2/T)*T*T/(x*np.exp(-x/T))*volume*square(incoming - partner, lepton, antilepton, m_l, -1)
+        weight *= rates.fermi((mu - lepton[:, 0])/T)*rates.fermi((-mu - antilepton[:, 0])/T)*G_Z**2*KM/(2*p)
+        assert abs(weight.mean() - rates.lepton_pairs(np.array([E]), m, T, mu, m_l, G_Z)[0]) < 4*weight.std()/np.sqrt(n) < 0.05*weight.mean()
+        # collisions with leptons of a flat distribution in the kinetic energy
+        x = random.uniform(0, mu + 12*T, n)
+        e2, p2 = m_l + x, np.sqrt(x*(x + 2*m_l))
+        target = np.c_[e2, p2[:, None]*directions()]
+        out, recoil, volume = decay(incoming + target, m, m_l)
+        weight = 2*p2/(8*np.pi**2)*rates.fermi((e2 - mu)/T)*(mu + 12*T)*volume*square(incoming + out, recoil, target, m_l, 1)
+        weight *= rates.fermi((mu - recoil[:, 0])/T)*G_Z**2*KM/(2*p)
+        cosine = out[:, 3]/np.sqrt((out[:, 1:]**2).sum(1))
+        y, w = rates.gauss(40)
+        for a, b in ((m, E), (E, E + 25*T)):                    # collisions with loss and with gain of energy
+            inside = (out[:, 0] > a) & (out[:, 0] < b)
+            kernel = np.array(rates.lepton_kernel(E, a + (b - a)*y*y, m, T, mu, m_l, G_Z))@(2*(b - a)*y*w)
+            for value, sample in zip(kernel, (weight*inside, weight*inside*cosine)):
+                assert abs(value - sample.mean()) < 4*sample.std()/np.sqrt(n) < 0.05*(weight*inside).mean()
+
+
 def test_free_streaming():
     """For a small coupling and light DM the luminosity is the volume integral of the pair production."""
     m, G = 0.5, 1e-15                                           # MeV, MeV^-2
@@ -49,11 +128,11 @@ def test_detailed_balance():
 
 
 def test_luminosities_of_the_paper():
-    """Luminosities from the runs behind the figures of the paper, which used a different implementation."""
+    """Luminosities from the runs behind the figures of the paper, which used a different implementation and no charged leptons."""
     with open(HERE/'reference.csv', newline='') as file:
         rows = list(csv.DictReader(file))
     for r in rows:
-        model = Model(r['dm'], float(r['m_MeV']), float(r['M_MeV']), r['flavor'], r['core'])
+        model = Model(r['dm'], float(r['m_MeV']), float(r['M_MeV']), r['flavor'], r['core'], leptons=False)
         result = model.luminosity(float(r['abs_Y']), full=True)
         ratio = result['L']/model.core.L_nu/float(r['L_over_Lnu'])
         print(f"  {r['dm']} DM, {r['flavor']}, m = {r['m_MeV']} MeV, M = {r['M_MeV']} MeV, {r['core']} core, |Y| = {r['abs_Y']}: "

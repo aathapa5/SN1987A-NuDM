@@ -21,6 +21,9 @@ PROTON_FRACTION = 0.1                   # protons per nucleon in the collisions 
 # Vector and axial couplings of neutrons and protons to the Z, L = -(G_F/sqrt 2) nubar g_mu (1-g_5) nu Nbar g^mu (C_V - C_A g_5) N
 VECTOR2 = (1 - PROTON_FRACTION)*0.5**2 + PROTON_FRACTION*0.038**2
 AXIAL2 = 0.635**2
+# The same couplings of electrons and muons to the Z. A neutrino has 1/2 and 1/2
+LEPTON_V, LEPTON_A = -0.038, -0.5
+LEPTON_MASS = {'e': 0.511, 'mu': 105.658}  # MeV
 POLE = 0.2                              # |s - M^2| < POLE*(M^2 - m^2) counts as the on-shell mediator
 
 
@@ -333,3 +336,108 @@ def bremsstrahlung(E, p, dE, m, rho, T, sin_theta):
     emission *= HBARC**3*1e5/(1.602176634e-6*2.99792458e10)           # MeV^4 per km
     thermal = (p*E*dE/(2*np.pi**2)*E*np.exp(-E/T)).sum()              # energy density of S1 in equilibrium
     return emission/thermal*E/p
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Z exchange of S1 with electrons and muons
+# ---------------------------------------------------------------------------------------------------------------------
+def lepton_pairs(E, m, T, mu, m_l, G_Z):
+    """Absorption of S1 by annihilation into charged leptons, S1 S1^* -> l^- l^+, on thermal antiparticles.
+
+    By detailed balance this opacity times the thermal density is the rate of l^- l^+ -> S1 S1^*. In the center-of-mass frame
+      Sum |M|^2 = 4 G_Z^2 p*^2 [(V^2 + A^2)(s/2 - 2 k*^2 c^2) - 2 m_l^2 A^2],
+    with the momenta p* of S1 and k* of the lepton, and the cosine c of the angle between them. mu is the chemical potential of
+    the leptons l^- of mass m_l. The electrons are degenerate, so the blocking is averaged over all directions of the lepton.
+    """
+    p, E1 = np.sqrt((E - m)*(E + m))[:, None, None, None], E[:, None, None, None]
+    t, wt = [z[:, None, None] for z in gauss(16)]
+    threshold = np.arccosh(np.maximum(2*m_l**2/m**2 - 1, 1))         # sum of the rapidities of both scalars
+    E2 = m*np.cosh(np.maximum(threshold - np.arccosh(E1/m), 0))*(1 + 1e-12) + 36*T*t*t
+    w2 = 72*T*t*wt*np.exp(-E2/T)
+    p2, total = np.sqrt((E2 - m)*(E2 + m)), E1 + E2
+    angle, wa = [z[:, None] for z in gauss(12, 0, np.pi)]
+    low, high = np.maximum(2*m*m + 2*(E1*E2 - p*p2), 4*m_l**2), 2*m*m + 2*(E1*E2 + p*p2)
+    half = np.maximum(high - low, 0)/2
+    s, ds = low + half*(1 - np.cos(angle)), half*np.sin(angle)*wa
+    p_star, k_star = np.sqrt(np.maximum(s/4 - m*m, 1e-300)), np.sqrt(np.maximum(s/4 - m_l**2, 0))
+    P = np.sqrt(np.maximum(total**2 - s, 1e-12*total**2))
+    # direction x of the lepton relative to the total momentum, which fixes its energy k, and the mean of c^2 over the azimuth
+    x, wx = gauss(10, -1, 1)
+    c1 = np.clip((E1 - total/2)*np.sqrt(s)/(P*p_star), -1, 1)
+    c2 = x**2*c1**2 + (1 - x**2)*(1 - c1**2)/2
+    k = total/2 + P*k_star/np.sqrt(s)*x
+    square = 4*G_Z**2*p_star**2*((LEPTON_V**2 + LEPTON_A**2)*(s/2 - 2*k_star**2*c2) - 2*m_l**2*LEPTON_A**2)
+    unblocked = fermi((mu - k)/T)*fermi((k - total - mu)/T)
+    integrand = w2*ds*k_star/np.sqrt(s)*square*unblocked*wx
+    return KM/(256*np.pi**3*p[:, 0, 0, 0]**2)*integrand.sum((1, 2, 3))
+
+
+def _alternating(n):
+    """Weights of the algorithm of Cohen, Rodriguez Villegas and Zagier, Exper. Math. 9 (2000) 3, for sums a_0 - a_1 + a_2 - ..."""
+    d = np.cosh(n*np.log(3 + np.sqrt(8)))
+    b, c, weights = -1., -d, []
+    for k in range(n):
+        c = b - c
+        weights.append(c/d)
+        b *= (k + n)*(k - n)/((k + 0.5)*(k + 1))
+    return np.array(weights)
+
+
+_SERIES = [_alternating(12)/np.arange(1, 13)**n for n in (2, 3)]
+
+
+def fermi_integrals(x):
+    """Integrals of t^n/n!/(exp(t - x) + 1) over t > 0, for n = 0, 1 and 2."""
+    y = np.exp(-np.minimum(abs(x), 700))
+    first, second = [y*np.polynomial.polynomial.polyval(y, c, tensor=False) for c in _SERIES]
+    return (softplus(x), np.where(x > 0, x*x/2 + np.pi**2/6 - first, first),
+            np.where(x > 0, x**3/6 + np.pi**2/6*x + second, second))
+
+
+def lepton_kernel(E, E_out, m, T, mu, m_l, G_Z):
+    """Opacity per energy E_out for S1(E) + l -> S1(E_out) + l with leptons of one charge, and the same times the cosine of the deflection.
+
+    With the momentum transfer q, the energy transfer w = E - E_out, Q^2 = q^2 - w^2 and the mean energy e = k + w/2 of the lepton,
+    the average of Sum |M|^2 over the azimuth is G_Z^2 (alpha e^2 + beta), and
+      dk/dE_out = 1/(128 pi^3 p^2) Int dq Int de Sum |M|^2 f(e - w/2) [1 - f(e + w/2)] .
+    The integral over e gives complete Fermi-Dirac integrals.
+    """
+    E, E_out = [z[..., None] for z in np.broadcast_arrays(E, E_out)]
+    p, p_out = np.sqrt((E - m)*(E + m)), np.sqrt((E_out - m)*(E_out + m))
+    w, total, g = E - E_out, E + E_out, LEPTON_V**2 + LEPTON_A**2
+    low = abs(w)*total/(p + p_out)
+    high = np.maximum(np.minimum(p + p_out, 2*max(mu, 0) + abs(w) + 50*T), low)
+    x, wx = gauss(12)
+    q, dq = low + (high - low)*x*x, 2*(high - low)*x*wx
+    Q2 = q*q - w*w
+    ratio, K2 = Q2/(q*q), 4*m*m + Q2
+    side = total**2*ratio - K2                                       # square of the part of the momentum p + p_out normal to q
+    alpha = g*ratio*(2*total**2*ratio + side)
+    beta = -g*((Q2/4 + m_l**2)*side + K2*Q2/2) - 2*m_l**2*LEPTON_A**2*K2
+    e = q/2*np.sqrt(1 + 4*m_l**2/Q2)                                 # smallest mean energy
+    z = np.where(abs(w) > 1e-6*T, w/T, 1e-6)
+    top = (mu - e)/T + z/2
+    F0, F1, F2 = [(a - b)/-np.expm1(-z) for a, b in zip(fermi_integrals(top), fermi_integrals(top - z))]
+    rate = dq*((alpha*e*e + beta)*T*F0 + 2*alpha*e*T**2*F1 + 2*alpha*T**3*F2)*KM*G_Z**2/(128*np.pi**3*p*p)
+    cosine = (p*p + p_out**2 - q*q)/(2*p*p_out)
+    return rate.sum(-1), (rate*cosine).sum(-1)
+
+
+def lepton_collisions(E, low, high, exists, flux, m, T, mu, m_l, G_Z):
+    """Opacity [group a, group b] of S1 for collisions with thermal leptons of both charges, and the same times the mean cosine.
+
+    The rates to lower energies follow from the integral over the final group, those to higher energies from detailed balance.
+    flux is the thermal flux of S1 in each group.
+    """
+    n, index = len(E), np.flatnonzero(exists)
+    a, b = [index[i] for i in np.tril_indices(len(index))]
+    high = np.where(np.isfinite(high), high, 2*E - low)
+    x, wx = gauss(2)
+    result = np.zeros((2, n, n))
+    for start, stop in ((low[b], E[b]), (E[b], high[b])):            # the rate has a cusp at the energy of the incoming particle
+        E_out = start[:, None] + (stop - start)[:, None]*x
+        for charge in (1, -1):
+            table = lepton_kernel(E[a, None], E_out, m, T, charge*mu, m_l, G_Z)
+            result[:, a, b] += [(part*wx).sum(1)*(stop - start) for part in table]
+    result[:, b, a] = result[:, a, b]*np.divide(flux[a], flux[b], out=np.zeros(len(a)), where=flux[b] > 0)
+    return result

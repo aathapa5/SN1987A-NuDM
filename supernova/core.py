@@ -23,7 +23,9 @@ class Core:
     """Profiles of temperature, density, chemical potentials and gravitational redshift.
 
     name    file profiles/<name>.csv with the columns r_km, T_MeV, rho_g_cm3, mu_nue_MeV and, for a core
-            with muons, mu_numu_MeV, from the center to beyond the neutrino sphere
+            with muons, mu_numu_MeV, from the center to beyond the neutrino sphere. The columns mu_e_MeV
+            and mu_mu_MeV with the chemical potentials of electrons and muons (including their masses)
+            switch on the reactions of S1 with these particles
     L_nu    luminosity in neutrinos of all flavors for a distant observer in erg/s
     """
 
@@ -39,6 +41,7 @@ class Core:
         self._mu = {'e': PchipInterpolator(r, table['mu_nue_MeV'])}
         if 'mu_numu_MeV' in table.dtype.names:
             self._mu['mu'] = PchipInterpolator(r, table['mu_numu_MeV'])
+        self._mu_lepton = {l: PchipInterpolator(r, table[f'mu_{l}_MeV']) for l in ('e', 'mu') if f'mu_{l}_MeV' in table.dtype.names}
         self._solve_metric()
         self.R_nu = self._neutrino_sphere()
 
@@ -49,6 +52,10 @@ class Core:
     def chemical_potential(self, flavor, r):
         """Chemical potential of the neutrinos (that of the antineutrinos has the opposite sign)."""
         return self._mu[flavor](r) if flavor in self._mu else np.zeros_like(np.asarray(r, float))
+
+    def charged_leptons(self, r):
+        """Chemical potentials of the electrons 'e' and the muons 'mu', as far as the profile contains them."""
+        return {l: mu(r) for l, mu in self._mu_lepton.items()}
 
     def _solve_metric(self):
         """Metric function Phi(r) from hydrostatic equilibrium, matched to the vacuum at the edge of the profile."""

@@ -54,6 +54,7 @@ one second after the bounce, where both luminosities are those for a distant obs
 | `python run_bound.py --dm fermion --flavor tau --ratio 40` | Fermion DM with $m_{S_1} = 40 m_F$, the supernova region of Fig. 9 for $Y_\tau$. The ratios for $Y_e$ and $Y_\mu$ are 40 and 25. |
 | `python run_bound.py --dm fermion --mediator 10000` | A mediator with a mass of 10 GeV |
 | `python run_bound.py --dm scalar --sin-theta 0` | Scalar DM without the exchange of the $Z$ |
+| `python run_bound.py --dm scalar --no-leptons` | Scalar DM without the reactions of $S_1$ with electrons and muons, as in the figures of the paper |
 | `python run_bound.py --dm fermion --ratio 40 --point 10 1e-3` | One DM mass in MeV and one coupling, which takes a few seconds |
 
 The options `--masses` and `--couplings` change the grids. The command `python run_bound.py --help` explains all options.
@@ -72,7 +73,7 @@ The function `supernova.scan_mass` returns the excluded range of the coupling fo
 
 ## Your own core
 
-Write a file `profiles/NAME.csv` with the columns `r_km`, `T_MeV`, `rho_g_cm3`, `mu_nue_MeV` and, for a core with muons, `mu_numu_MeV`, from the center to a radius outside the neutrino sphere. The command
+Write a file `profiles/NAME.csv` with the columns `r_km`, `T_MeV`, `rho_g_cm3`, `mu_nue_MeV` and, for a core with muons, `mu_numu_MeV`, from the center to a radius outside the neutrino sphere. The columns `mu_e_MeV` and `mu_mu_MeV` with the chemical potentials of the electrons and muons are optional. Without them the reactions with these particles are left out. The command
 
 ```
 python run_bound.py --core NAME 5e52
@@ -93,9 +94,9 @@ The neutrino sphere is the radius at which thermal neutrinos of all flavors radi
 
 The code solves the stationary transport equation of the DM in radial zones and energy groups.
 
-- **Production and annihilation.** Pairs of DM particles come from $\nu\bar\nu$ annihilation, with Fermi-Dirac distributions and Pauli blocking. If the mediator is light enough, its pairs are included as well. For $S_1$ the exchange of the $Z$ adds the annihilation of all three neutrino flavors, with the interference, and the bremsstrahlung of nucleons.
+- **Production and annihilation.** Pairs of DM particles come from $\nu\bar\nu$ annihilation, with Fermi-Dirac distributions and Pauli blocking. If the mediator is light enough, its pairs are included as well. For $S_1$ the exchange of the $Z$ adds the annihilation of all three neutrino flavors, with the interference, the annihilation of electrons and muons, $e^+e^-\to S_1S_1^*$ and $\mu^+\mu^-\to S_1S_1^*$, and the bremsstrahlung of nucleons.
 - **Collisions with neutrinos.** Scattering away from the pole of the mediator gives the DM a thermal energy. On the pole the DM is captured into the mediator, which is followed as a second kind of particle until it decays.
-- **Collisions with nucleons.** They act on $S_1$ through the exchange of the $Z$.
+- **Collisions with nucleons, electrons and muons.** They act on $S_1$ through the exchange of the $Z$. The electrons are degenerate. The rates of electrons and muons therefore contain the exact energies and angles of the particles, with Pauli blocking and the mass of the lepton.
 - **Gravity.** The energy at infinity is constant along a path. Particles that are bound by gravity do not reach the observer.
 - **Flow of the neutrinos.** DM that is coupled to the neutrinos drifts outwards with them.
 - **Transport.** The first two angular moments of the transport equation are solved with an Eddington factor that connects the opaque center with free streaming outside. The two helicities of $F$ are followed separately. The density of the antiparticles enters the annihilation, and the equations are repeated until it no longer changes.
@@ -106,7 +107,9 @@ The luminosity counts the energy of all dark particles that cross the neutrino s
 
 The command `python tests/test_supernova.py` runs the tests in about one minute.
 
-- The figures of the paper were made with an earlier implementation of the same method. The edges of the excluded regions agree with it within 3%, in $|Y|^2/M^2$ for a heavy mediator and in $|Y|$ for the mass ratios of Figs. 8 and 9. The difference is larger next to the points where a region closes, because the edges are steep there.
+- The figures of the paper were made with an earlier implementation of the same method, without the reactions of $S_1$ with electrons and muons. With the option `--no-leptons` the edges of the excluded regions agree with it within 3%, in $|Y|^2/M^2$ for a heavy mediator and in $|Y|$ for the mass ratios of Figs. 8 and 9. The difference is larger next to the points where a region closes, because the edges are steep there.
+- @@LEPTONS@@
+- The rates of $S_1$ with electrons and muons agree within 1% with a Monte Carlo integration over the phase space that uses explicit Dirac matrices. With the couplings of a neutrino they agree with the rates of the neutrinos.
 - For scalar DM and for light mediators the luminosities of the earlier implementation agree within about 30% with a Monte Carlo simulation of single particles.
 - For small couplings and light DM the luminosity agrees within 2% with the volume integral of the production rate.
 - Twice as many zones and 60 instead of 40 energy groups change the luminosity by about 1%.
@@ -117,7 +120,7 @@ The command `python tests/test_supernova.py` runs the tests in about one minute.
 - Above the upper edge the DM is trapped. It can still transport heat inside the core. The criterion does not test this, and the region above the upper edge is therefore not shown as excluded.
 - Dark particles that are light and strongly coupled leave the core with the neutrinos and carry a similar luminosity. For $m_{S_1} = 40 m_F$ and $m_F$ below 0.2 MeV the luminosity stays between 1.0 and 1.1 $L_\nu$ for all large couplings, and the upper edge has no meaning there.
 - The profiles of the cores were read from published figures. They are not the data of the simulations.
-- The exchange of the $Z$ is included for neutrino pairs, for nucleon bremsstrahlung and for the scattering of $S_1$ on neutrinos and nucleons. The same reactions with electrons, $e^+e^-\to S_1S_1^*$ and $S_1e\to S_1e$, are not included. In an estimate they lower the upper edge in $|Y|$ by 1% at $m_{S_1}=100$ MeV and by 5% at 150 MeV.
+- Reactions of $S_1$ with electrons and photons of higher order in the electromagnetic coupling, such as the decay of plasmons into $S_1S_1^*$, are not included. The decay of plasmons is also suppressed by the small vector coupling of the electrons to the $Z$.
 - The exchange of the Higgs boson and the heavier scalar states of the doublet are not included.
 
 ## Files

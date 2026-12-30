@@ -78,10 +78,12 @@ class Model:
     core       'hot', 'cold' or a Core of your own
     sin_theta  mixing of S1 with the neutral component of the doublet, which fixes the coupling to the Z.
                0 switches the exchange of the Z off
+    leptons    False leaves out the reactions of S1 with electrons and muons
     groups, bound, width   number of energy groups, of groups bound by gravity, and scale of the zones
     """
 
-    def __init__(self, dm='scalar', m=10., M=HEAVY, flavor='tau', core='hot', sin_theta=0.2, groups=40, bound=8, width=1.):
+    def __init__(self, dm='scalar', m=10., M=HEAVY, flavor='tau', core='hot', sin_theta=0.2, leptons=True,
+                 groups=40, bound=8, width=1.):
         if dm not in ('scalar', 'fermion'):
             raise ValueError("dm must be 'scalar' or 'fermion'")
         if not M > m > 0:
@@ -98,6 +100,7 @@ class Model:
         self.T, self.rho = core.temperature(self.r), core.density(self.r)
         self.a, self.a_edge = core.lapse(self.r), core.lapse(self.edges[1:])
         self.mu = {f: core.chemical_potential(f, self.r) for f in ('e', 'mu', 'tau')}
+        self.mu_lepton = core.charged_leptons(self.r) if leptons else {}
         self.drift = core.neutrino_drift(self.edges[1:])                             # at the outer edge of each zone
 
         # particles: the DM (one set of groups for each helicity of F) and, if the neutrinos in the core can reach the
@@ -148,25 +151,35 @@ class Model:
                 if G_Z > 0:
                     for f in {'e', 'mu', 'tau'} - {self.flavor}:
                         table[2, at] += rates.annihilation(E, m_S, 1, T, mu[f], lambda s: rates.pairs_of_scalars(s, m_S, m_F, G_Z)[2:])[0]
+                    for l in self.mu_lepton:
+                        table[2, at] += rates.lepton_pairs(E, m_S, T, float(self.mu_lepton[l][j]), rates.LEPTON_MASS[l], G_Z)
                     p, dE = g.p[j, g.exists[j]], g.dE[j, g.exists[j]]
                     table[2, at] += rates.bremsstrahlung(E, p, dE, m_S, self.rho[j], T, self.sin_theta)
 
     def _collisions(self):
-        """Collisions with neutrinos and nucleons, capture into the mediator and its decay, for DM and anti-DM."""
-        N, n, n_dm, one, G_Z = self.N, self.n, self.n_dm, self.states[0], rates.contact_strength_z(self.sin_theta)
-        self.nucleons, self.recoil = np.zeros((N, n)), None
+        """Collisions with matter and neutrinos, capture into the mediator and its decay, for DM and anti-DM."""
+        N, n, one, G_Z = self.N, self.n, self.states[0], rates.contact_strength_z(self.sin_theta)
+        # Collisions of S1 with nucleons, electrons and muons. matter: transport opacity. exchange, direction: opacity between two
+        # groups and the same times the mean cosine of the deflection
+        self.matter, self.exchange, self.direction = np.zeros((N, n)), np.zeros((N, n, n)), np.zeros((N, n, n))
         S1 = self.states[-1] if self.fermion and self.on_shell else None if self.fermion else one
         if G_Z > 0 and S1 is not None:
-            rho = self.rho[:, None]
             slot = self.kinds[1] if self.fermion else self.kinds[0]
-            self.nucleons[:, slot] = np.where(S1.exists, rates.nucleon_transport(S1.E, S1.p, rho, self.sin_theta), 0)
+            self.matter[:, slot] = np.where(S1.exists, rates.nucleon_transport(S1.E, S1.p, self.rho[:, None], self.sin_theta), 0)
+            flux = S1.v*S1.thermal(1, self.T)
             if not self.fermion:
-                self.recoil = np.array([rates.nucleon_recoil(S1.E[j], S1.p[j], S1.low[j], S1.high[j], S1.exists[j], self.m,
-                                                             self.rho[j], self.T[j], self.sin_theta) for j in range(N)])
-                flow = (S1.v*S1.thermal(1, self.T))[:, :, None]*self.recoil          # equal in both directions in equilibrium
+                recoil = np.array([rates.nucleon_recoil(S1.E[j], S1.p[j], S1.low[j], S1.high[j], S1.exists[j], self.m,
+                                                        self.rho[j], self.T[j], self.sin_theta) for j in range(N)])
+                flow = flux[:, :, None]*recoil                                       # equal in both directions in equilibrium
                 flow = 0.5*(flow + flow.transpose(0, 2, 1))
-                flux = (S1.v*S1.thermal(1, self.T))[:, :, None]
-                self.recoil = np.divide(flow, flux, out=np.zeros_like(flow), where=flux > 0)
+                self.exchange[:, slot, slot] = np.divide(flow, flux[:, :, None], out=np.zeros_like(flow), where=flux[:, :, None] > 0)
+            for l in self.mu_lepton:
+                for j in range(N):
+                    collisions, direction = rates.lepton_collisions(S1.E[j], S1.low[j], S1.high[j], S1.exists[j], flux[j], S1.mass,
+                                                                    self.T[j], float(self.mu_lepton[l][j]), rates.LEPTON_MASS[l], G_Z)
+                    self.exchange[j, slot, slot] += collisions
+                    self.direction[j, slot, slot] += direction
+                    self.matter[j, slot] += collisions.sum(1)
         self.particles = [self._species(mu) for mu in self.mu_pole]
 
     def _species(self, mu_pole):
@@ -219,11 +232,11 @@ class Model:
             collisions[:, :n_dm, n_dm:], collisions[:, n_dm:, :n_dm] = Y**2*d['capture'], Y**2*d['decay']
             direction[:, :n_dm, n_dm:], direction[:, n_dm:, :n_dm] = Y**2*d['capture_cos'], Y**2*d['decay_cos']
         with_neutrinos = collisions.sum(2) + absorption
-        if self.recoil is not None:
-            collisions[:, :n_dm, :n_dm] += self.recoil
+        collisions += self.exchange
+        direction += self.direction
         # Transport opacity. A collision hands the mean direction of the particle on to its new energy group. The equations
         # for the first angular moment are solved for a gradient with the shape of the thermal spectrum
-        total = with_neutrinos + self.nucleons + 1e-300
+        total = with_neutrinos + self.matter + 1e-300
         matrix = -direction.transpose(0, 2, 1)
         matrix[:, range(n), range(n)] += np.hypot(total, 1/FREE_PATH)
         flux = d['flux'] + 1e-300
