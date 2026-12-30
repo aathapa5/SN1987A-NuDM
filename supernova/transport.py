@@ -79,10 +79,11 @@ class Model:
     sin_theta  mixing of S1 with the neutral component of the doublet, which fixes the coupling to the Z.
                0 switches the exchange of the Z off
     leptons    False leaves out the reactions of S1 with electrons and muons
+    heavy_nucleons   True takes the nucleons as heavy particles without Pauli blocking in their collisions with S1
     groups, bound, width   number of energy groups, of groups bound by gravity, and scale of the zones
     """
 
-    def __init__(self, dm='scalar', m=10., M=HEAVY, flavor='tau', core='hot', sin_theta=0.2, leptons=True,
+    def __init__(self, dm='scalar', m=10., M=HEAVY, flavor='tau', core='hot', sin_theta=0.2, leptons=True, heavy_nucleons=False,
                  groups=40, bound=8, width=1.):
         if dm not in ('scalar', 'fermion'):
             raise ValueError("dm must be 'scalar' or 'fermion'")
@@ -101,6 +102,7 @@ class Model:
         self.a, self.a_edge = core.lapse(self.r), core.lapse(self.edges[1:])
         self.mu = {f: core.chemical_potential(f, self.r) for f in ('e', 'mu', 'tau')}
         self.mu_lepton = core.charged_leptons(self.r) if leptons else {}
+        self.heavy_nucleons = heavy_nucleons
         self.drift = core.neutrino_drift(self.edges[1:])                             # at the outer edge of each zone
 
         # particles: the DM (one set of groups for each helicity of F) and, if the neutrinos in the core can reach the
@@ -165,18 +167,25 @@ class Model:
         S1 = self.states[-1] if self.fermion and self.on_shell else None if self.fermion else one
         if G_Z > 0 and S1 is not None:
             slot = self.kinds[1] if self.fermion else self.kinds[0]
-            self.matter[:, slot] = np.where(S1.exists, rates.nucleon_transport(S1.E, S1.p, self.rho[:, None], self.sin_theta), 0)
             flux = S1.v*S1.thermal(1, self.T)
-            if not self.fermion:
+            if self.heavy_nucleons:
+                self.matter[:, slot] = np.where(S1.exists, rates.nucleon_transport(S1.E, S1.p, self.rho[:, None], self.sin_theta), 0)
+            if self.heavy_nucleons and not self.fermion:
                 recoil = np.array([rates.nucleon_recoil(S1.E[j], S1.p[j], S1.low[j], S1.high[j], S1.exists[j], self.m,
                                                         self.rho[j], self.T[j], self.sin_theta) for j in range(N)])
                 flow = flux[:, :, None]*recoil                                       # equal in both directions in equilibrium
                 flow = 0.5*(flow + flow.transpose(0, 2, 1))
                 self.exchange[:, slot, slot] = np.divide(flow, flux[:, :, None], out=np.zeros_like(flow), where=flux[:, :, None] > 0)
-            for l in self.mu_lepton:
+            # gases of fermions: chemical potentials in each zone, mass and couplings to the Z
+            gases = [(np.stack([mu, -mu], 1), rates.LEPTON_MASS[l], rates.LEPTON_V, rates.LEPTON_A) for l, mu in self.mu_lepton.items()]
+            if not self.heavy_nucleons:
+                density = self.rho/rates.AMU*rates.HBARC**3
+                gases += [(np.array([[rates.nucleon_potential(share*n, T)] for n, T in zip(density, self.T)]), rates.M_NUCLEON, V, A)
+                          for share, V, A in rates.NUCLEONS]
+            for potentials, mass, V, A in gases:
                 for j in range(N):
-                    collisions, direction = rates.lepton_collisions(S1.E[j], S1.low[j], S1.high[j], S1.exists[j], flux[j], S1.mass,
-                                                                    self.T[j], float(self.mu_lepton[l][j]), rates.LEPTON_MASS[l], G_Z)
+                    collisions, direction = rates.collisions_with(S1.E[j], S1.low[j], S1.high[j], S1.exists[j], flux[j], S1.mass,
+                                                                  self.T[j], potentials[j], mass, V, A, G_Z)
                     self.exchange[j, slot, slot] += collisions
                     self.direction[j, slot, slot] += direction
                     self.matter[j, slot] += collisions.sum(1)

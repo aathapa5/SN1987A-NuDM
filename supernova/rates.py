@@ -11,6 +11,7 @@ The DM is a classical gas, the neutrinos follow a Fermi-Dirac distribution, and 
 the neutrinos in the final state is included, so that every process obeys detailed balance.
 """
 import numpy as np
+from scipy.optimize import brentq
 from scipy.special import erf, spence
 
 from .core import AMU, HBARC, KM
@@ -19,8 +20,8 @@ G_F = 1.1663788e-11                     # MeV^-2
 M_NUCLEON = 938.9                       # MeV
 PROTON_FRACTION = 0.1                   # protons per nucleon in the collisions with nucleons
 # Vector and axial couplings of neutrons and protons to the Z, L = -(G_F/sqrt 2) nubar g_mu (1-g_5) nu Nbar g^mu (C_V - C_A g_5) N
-VECTOR2 = (1 - PROTON_FRACTION)*0.5**2 + PROTON_FRACTION*0.038**2
-AXIAL2 = 0.635**2
+NUCLEONS = ((1 - PROTON_FRACTION, -0.5, 0.635), (PROTON_FRACTION, 0.038, 0.635))    # (share, C_V, C_A) of neutrons and protons
+VECTOR2, AXIAL2 = [sum(x[0]*x[i]**2 for x in NUCLEONS) for i in (1, 2)]
 # The same couplings of electrons and muons to the Z. A neutrino has 1/2 and 1/2
 LEPTON_V, LEPTON_A = -0.038, -0.5
 LEPTON_MASS = {'e': 0.511, 'mu': 105.658}  # MeV
@@ -301,13 +302,13 @@ def capture_and_decay(dm, mediator, m, M, T, mu, fermion):
 # Z exchange of S1 with nucleons
 # ---------------------------------------------------------------------------------------------------------------------
 def nucleon_transport(E, p, rho, sin_theta):
-    """Transport opacity of S1 in collisions with nucleons, for nucleons at rest."""
+    """Transport opacity of S1 in collisions with heavy nucleons at rest, without Pauli blocking."""
     sigma = G_F**2*sin_theta**4/np.pi*(2*VECTOR2*E**2 + 2/3*AXIAL2*p**2)*HBARC**2
     return rho/AMU*sigma*1e5
 
 
 def nucleon_recoil(E, p, low, high, exists, m, rho, T, sin_theta):
-    """Opacity [group a, group b] of S1 for collisions with thermal nucleons that recoil (non-degenerate and non-relativistic).
+    """Opacity [group a, group b] of S1 for collisions with heavy thermal nucleons, without Pauli blocking.
 
     For the momentum transfer q the nucleons take the energy w with the probability
     exp(-(w - e)^2/(4 T e))/sqrt(4 pi T e), where e = q^2/(2 M_N).
@@ -322,6 +323,18 @@ def nucleon_recoil(E, p, low, high, exists, m, rho, T, sin_theta):
     rate = np.zeros((len(E), len(E)))
     rate[np.ix_(a, a)] = rho/AMU*G_F**2*sin_theta**4/np.pi*HBARC**2*1e5*((square*probability)@wc)*p[a]/p[a, None]
     return rate
+
+
+def nucleon_potential(n, T):
+    """Chemical potential in MeV, with the mass, of a free gas of nucleons of one kind with the density n in MeV^3."""
+    x, w = gauss(80)
+
+    def density(mu):
+        top = np.maximum(mu, 0) + 40*T
+        k = top*x*x                                                                  # kinetic energy
+        return (2*w*top*x*np.sqrt(k*(k + 2*M_NUCLEON))*(k + M_NUCLEON)*fermi((k - mu)/T)).sum()/np.pi**2
+
+    return M_NUCLEON + brentq(lambda mu: np.log(density(mu)/n), -60*T, 400, xtol=1e-6*T)
 
 
 def bremsstrahlung(E, p, dE, m, rho, T, sin_theta):
@@ -339,7 +352,7 @@ def bremsstrahlung(E, p, dE, m, rho, T, sin_theta):
 
 
 # ---------------------------------------------------------------------------------------------------------------------
-# Z exchange of S1 with electrons and muons
+# Z exchange of S1 with electrons and muons, and its collisions with the fermions of a thermal gas
 # ---------------------------------------------------------------------------------------------------------------------
 def lepton_pairs(E, m, T, mu, m_l, G_Z):
     """Absorption of S1 by annihilation into charged leptons, S1 S1^* -> l^- l^+, on thermal antiparticles.
@@ -394,17 +407,18 @@ def fermi_integrals(x):
             np.where(x > 0, x**3/6 + np.pi**2/6*x + second, second))
 
 
-def lepton_kernel(E, E_out, m, T, mu, m_l, G_Z):
-    """Opacity per energy E_out for S1(E) + l -> S1(E_out) + l with leptons of one charge, and the same times the cosine of the deflection.
+def collision_kernel(E, E_out, m, T, mu, target, V, A, G_Z):
+    """Opacity per energy E_out for S1(E) + l -> S1(E_out) + l, and the same times the cosine of the deflection.
 
-    With the momentum transfer q, the energy transfer w = E - E_out, Q^2 = q^2 - w^2 and the mean energy e = k + w/2 of the lepton,
-    the average of Sum |M|^2 over the azimuth is G_Z^2 (alpha e^2 + beta), and
+    l is a fermion of mass target in a gas with the chemical potential mu, with the couplings V and A to the Z: a lepton of one charge
+    or a nucleon. With the momentum transfer q, the energy transfer w = E - E_out, Q^2 = q^2 - w^2 and the mean energy e = k + w/2
+    of l, the average of Sum |M|^2 over the azimuth is G_Z^2 (alpha e^2 + beta), and
       dk/dE_out = 1/(128 pi^3 p^2) Int dq Int de Sum |M|^2 f(e - w/2) [1 - f(e + w/2)] .
     The integral over e gives complete Fermi-Dirac integrals.
     """
     E, E_out = [z[..., None] for z in np.broadcast_arrays(E, E_out)]
     p, p_out = np.sqrt((E - m)*(E + m)), np.sqrt((E_out - m)*(E_out + m))
-    w, total, g = E - E_out, E + E_out, LEPTON_V**2 + LEPTON_A**2
+    w, total, g = E - E_out, E + E_out, V**2 + A**2
     low = abs(w)*total/(p + p_out)
     high = np.maximum(np.minimum(p + p_out, 2*max(mu, 0) + abs(w) + 50*T), low)
     x, wx = gauss(12)
@@ -413,8 +427,8 @@ def lepton_kernel(E, E_out, m, T, mu, m_l, G_Z):
     ratio, K2 = Q2/(q*q), 4*m*m + Q2
     side = total**2*ratio - K2                                       # square of the part of the momentum p + p_out normal to q
     alpha = g*ratio*(2*total**2*ratio + side)
-    beta = -g*((Q2/4 + m_l**2)*side + K2*Q2/2) - 2*m_l**2*LEPTON_A**2*K2
-    e = q/2*np.sqrt(1 + 4*m_l**2/Q2)                                 # smallest mean energy
+    beta = -g*((Q2/4 + target**2)*side + K2*Q2/2) - 2*target**2*A**2*K2
+    e = q/2*np.sqrt(1 + 4*target**2/Q2)                              # smallest mean energy
     z = np.where(abs(w) > 1e-6*T, w/T, 1e-6)
     top = (mu - e)/T + z/2
     F0, F1, F2 = [(a - b)/-np.expm1(-z) for a, b in zip(fermi_integrals(top), fermi_integrals(top - z))]
@@ -423,11 +437,12 @@ def lepton_kernel(E, E_out, m, T, mu, m_l, G_Z):
     return rate.sum(-1), (rate*cosine).sum(-1)
 
 
-def lepton_collisions(E, low, high, exists, flux, m, T, mu, m_l, G_Z):
-    """Opacity [group a, group b] of S1 for collisions with thermal leptons of both charges, and the same times the mean cosine.
+def collisions_with(E, low, high, exists, flux, m, T, potentials, target, V, A, G_Z):
+    """Opacity [group a, group b] of S1 for collisions with a thermal gas of fermions, and the same times the mean cosine.
 
-    The rates to lower energies follow from the integral over the final group, those to higher energies from detailed balance.
-    flux is the thermal flux of S1 in each group.
+    potentials are the chemical potentials of the kinds of particles, for leptons those of both charges. The other arguments are those
+    of collision_kernel. The rates to lower energies follow from the integral over the final group, those to higher energies from
+    detailed balance. flux is the thermal flux of S1 in each group.
     """
     n, index = len(E), np.flatnonzero(exists)
     a, b = [index[i] for i in np.tril_indices(len(index))]
@@ -436,8 +451,8 @@ def lepton_collisions(E, low, high, exists, flux, m, T, mu, m_l, G_Z):
     result = np.zeros((2, n, n))
     for start, stop in ((low[b], E[b]), (E[b], high[b])):            # the rate has a cusp at the energy of the incoming particle
         E_out = start[:, None] + (stop - start)[:, None]*x
-        for charge in (1, -1):
-            table = lepton_kernel(E[a, None], E_out, m, T, charge*mu, m_l, G_Z)
+        for mu in potentials:
+            table = collision_kernel(E[a, None], E_out, m, T, mu, target, V, A, G_Z)
             result[:, a, b] += [(part*wx).sum(1)*(stop - start) for part in table]
     result[:, b, a] = result[:, a, b]*np.divide(flux[a], flux[b], out=np.zeros(len(a)), where=flux[b] > 0)
     return result

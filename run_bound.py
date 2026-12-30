@@ -34,6 +34,8 @@ def arguments():
     p.add_argument('--ratio', type=float, metavar='R', help='mediator mass in units of the DM mass, instead of --mediator')
     p.add_argument('--sin-theta', type=float, default=0.2, help='mixing of S1 with the doublet, 0 removes the exchange of the Z (default 0.2)')
     p.add_argument('--no-leptons', action='store_true', help='leave out the reactions of S1 with electrons and muons, as in the figures of the paper')
+    p.add_argument('--heavy-nucleons', action='store_true',
+                   help='nucleons at rest without recoil and Pauli blocking in their collisions with S1, as in the figures of the paper')
     p.add_argument('--masses', nargs=3, metavar=('MIN', 'MAX', 'NUMBER'), default=('1', '600', '34'), help='grid of DM masses in MeV (default 1 600 34)')
     p.add_argument('--couplings', nargs=3, metavar=('MIN', 'MAX', 'NUMBER'),
                    help='grid of |Y|^2/M^2 in GeV^-2 for a heavy mediator (default 1.5e-8 0.3 34), otherwise of |Y| (default 1e-7 1 34)')
@@ -68,7 +70,7 @@ def one_point(args):
         M = mediator_mass(args, m)
         ratio = []
         for core in args.cores:
-            L = Model(dm, m, M, args.flavor, core, args.sin_theta, not args.no_leptons).luminosity(Y)
+            L = Model(dm, m, M, args.flavor, core, args.sin_theta, not args.no_leptons, args.heavy_nucleons).luminosity(Y)
             ratio.append(L/core.L_nu)
             print(f'{dm} DM, m = {m:g} MeV, M = {M:g} MeV, |Y| = {Y:g}, {core.name} core: L = {L:.3g} erg/s = {ratio[-1]:.3g} L_nu')
         print('excluded' if min(ratio) > 1 else 'not excluded')
@@ -90,7 +92,8 @@ def run(args, folder):
             print(f'{dm} DM, m = {m:7.4g} MeV, M = {M:7.4g} MeV, excluded {label}: {text or "none"}', flush=True)
 
         results = scan(masses, [mediator_mass(args, m) for m in masses], couplings, args.workers, report,
-                       dm=dm, flavor=args.flavor, sin_theta=args.sin_theta, leptons=not args.no_leptons, cores=args.cores)
+                       dm=dm, flavor=args.flavor, sin_theta=args.sin_theta, leptons=not args.no_leptons,
+                       heavy_nucleons=args.heavy_nucleons, cores=args.cores)
         for m, M, rows, intervals in results:
             table += [(dm, args.flavor, m, M, Y, unit(Y, M), *ratios) for Y, *ratios in rows]
             edges += [(dm, args.flavor, m, M, unit(a, M), unit(b, M)) for a, b in intervals]
