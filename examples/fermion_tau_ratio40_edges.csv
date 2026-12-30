@@ -1,6 +1,6 @@
 dm,flavor,m_MeV,M_MeV,Y_min,Y_max
 fermion,tau,1,40,1e-07,2.63288e-05
-fermion,tau,1.21391,48.5564,1e-07,2.17159e-05
+fermion,tau,1.21391,48.5564,1e-07,2.17157e-05
 fermion,tau,1.47358,58.9431,1e-07,1.86971e-05
 fermion,tau,1.78879,71.5516,1e-07,1.6671e-05
 fermion,tau,2.17143,86.8572,1e-07,1.51891e-05

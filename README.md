@@ -15,7 +15,7 @@ python -m pip install -r requirements.txt
 python run_bound.py
 ```
 
-The last command computes the figure above, with the excluded regions of Fig. 7 of the paper. The program uses all processor cores of the computer, with one dark matter mass on each core at a time, and takes three to five minutes on four cores. The option `--workers 2` limits it to two cores. The folder `results` then contains
+The last command computes the figure above, with the excluded regions of Fig. 7 of the paper. The program uses all processor cores of the computer, with one dark matter mass on each core at a time, and takes about five minutes on four cores. The option `--workers 2` limits it to two cores. The folder `results` then contains
 
 - `both_tau_heavy.pdf` and `.png` with the figure,
 - `both_tau_heavy_edges.csv` with the excluded range of the coupling for each DM mass,
@@ -106,12 +106,13 @@ The luminosity counts the energy of all dark particles that cross the neutrino s
 
 ## Checks
 
-The command `python tests/test_supernova.py` runs the tests in about one minute.
+The command `python tests/test_supernova.py` runs the tests in one to two minutes.
 
 - An earlier implementation of the same method leaves out the reactions of $S_1$ with electrons and muons and takes the nucleons at rest. With the options `--no-leptons --heavy-nucleons` the edges of the excluded regions agree with it within 3%, in $|Y|^2/M^2$ for a heavy mediator and in $|Y|$ for the mass ratios of Figs. 8 and 9. The difference is larger next to the points where a region closes, because the edges are steep there.
 - The reactions with electrons and muons change the bound very little. For a heavy mediator the upper edge for scalar DM moves by less than 0.1% in $|Y|^2/M^2$ below 90 MeV, by less than 1% below 130 MeV and by 8% at 155 MeV. For $Y_\tau$ in Figs. 8 and 9 the edges move by less than 1.5% in $|Y|$, except where they are steep. This is the case for $m_{S_1}$ between 8 and 13 MeV and above 130 MeV in Fig. 8, with changes of up to 9%, and for $m_F$ between 2.5 and 4 MeV in Fig. 9, with changes of up to 26%.
-- The recoil, the thermal motion and the Pauli blocking of the nucleons reduce their collisions with $S_1$, and more scalar DM leaves the core. The upper edge in $|Y|$ rises by 1% at 60 MeV, 6% at 86 MeV, 13% at 105 MeV, 30% at 127 MeV and a factor of two at 155 MeV. The largest mass of scalar DM that is excluded for every small coupling changes from 157 to 175 MeV. A second program with the time-dependent transport of $S_1$ and of the neutrinos gives 178 MeV. The edges for fermion DM do not change.
+- The recoil, the thermal motion and the Pauli blocking of the nucleons reduce their collisions with $S_1$, and more scalar DM leaves the core. The upper edge in $|Y|$ rises by 1% at 60 MeV, 5% at 86 MeV, 13% at 105 MeV, 30% at 127 MeV and a factor of two at 155 MeV. The largest mass of scalar DM that is excluded for every small coupling changes from 157 to 175 MeV. A second program with the time-dependent transport of $S_1$ and of the neutrinos gives 178 MeV. The edges for fermion DM do not change.
 - The rates of $S_1$ with electrons, muons and nucleons agree within 1% with a Monte Carlo integration over the phase space that uses explicit Dirac matrices. For electrons and muons the second program derives the squared amplitudes from the Lagrangian and gives the same rates within 0.2%. With the couplings of a neutrino they agree with the rates of the neutrinos.
+- The second program derives all reactions from the Lagrangian. For fermion DM with $Y_\tau$ and the mass ratio of Fig. 9 it gives the same edges of the excluded region within 3% in $|Y|$ at 29, 97 and 190 MeV. At 13 MeV its region extends 3 to 8% further in $|Y|$ on both sides.
 - For scalar DM and for light mediators the luminosities of the earlier implementation agree within about 30% with a Monte Carlo simulation of single particles.
 - For small couplings and light DM the luminosity agrees within 2% with the volume integral of the production rate.
 - Twice as many zones and 60 instead of 40 energy groups change the luminosity by about 1%.
@@ -123,6 +124,7 @@ The command `python tests/test_supernova.py` runs the tests in about one minute.
 - Dark particles that are light and strongly coupled leave the core with the neutrinos and carry a similar luminosity. For $m_{S_1} = 40 m_F$ and $m_F$ below 0.2 MeV the luminosity stays between 1.0 and 1.1 $L_\nu$ for all large couplings, and the upper edge has no meaning there.
 - The profiles of the cores were read from published figures. They are not the data of the simulations.
 - The nucleons are a free gas of point particles. Nuclear forces suppress their collisions further at the highest densities ([astro-ph/9801082](https://arxiv.org/abs/astro-ph/9801082)). This is not included.
+- Pairs from collisions of two nucleons, $NN\to NNS_1S_1^*$, are not included. The second program contains them. They raise its luminosity for scalar DM at small couplings by 2 to 23% at 10 MeV, by 1 to 8% at 33 MeV and by less than 0.5% at 105 and 170 MeV. The bound without them is conservative, and the largest excluded mass does not change.
 - Reactions of $S_1$ with electrons and photons of higher order in the electromagnetic coupling, such as the decay of plasmons into $S_1S_1^*$, are not included. The decay of plasmons is also suppressed by the small vector coupling of the electrons to the $Z$.
 - The exchange of the Higgs boson and the heavier scalar states of the doublet are not included.
 
@@ -145,4 +147,8 @@ The command `python tests/test_supernova.py` runs the tests in about one minute.
 - The hot core is described in C. V. Cappiello, P. S. B. Dev and A. V. Patwardhan, [arXiv:2503.09691](https://arxiv.org/abs/2503.09691). Another public code for DM that couples to neutrinos is [SupernovaDM](https://github.com/ccapp413/SupernovaDM), which belongs to [arXiv:2611.17604](https://arxiv.org/abs/2611.17604).
 - The rate of nucleon bremsstrahlung is from T. A. Thompson, A. Burrows and J. E. Horvath, [astro-ph/0003054](https://arxiv.org/abs/astro-ph/0003054).
 
-If you use this code, please cite the paper. The code is available under the [MIT License](LICENSE). It was written with the help of Claude Opus 5.6 (Anthropic).
+## Author
+
+Anil Thapa
+
+If you use this code, please cite the paper. The code was written with the help of Claude Opus 5.6 (Anthropic) and is available under the [MIT License](LICENSE).
