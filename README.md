@@ -117,7 +117,8 @@ The command `python tests/test_supernova.py` runs the tests in about one minute.
 - Above the upper edge the DM is trapped. It can still transport heat inside the core. The criterion does not test this, and the region above the upper edge is therefore not shown as excluded.
 - Dark particles that are light and strongly coupled leave the core with the neutrinos and carry a similar luminosity. For $m_{S_1} = 40 m_F$ and $m_F$ below 0.2 MeV the luminosity stays between 1.0 and 1.1 $L_\nu$ for all large couplings, and the upper edge has no meaning there.
 - The profiles of the cores were read from published figures. They are not the data of the simulations.
-- The exchange of the Higgs boson, the heavier scalar states of the doublet and the production of $S_1$ pairs in $e^+e^-$ annihilation are not included.
+- The exchange of the $Z$ is included for neutrino pairs, for nucleon bremsstrahlung and for the scattering of $S_1$ on neutrinos and nucleons. The same reactions with electrons, $e^+e^-\to S_1S_1^*$ and $S_1e\to S_1e$, are not included. In an estimate they lower the upper edge in $|Y|$ by 1% at $m_{S_1}=100$ MeV and by 5% at 150 MeV.
+- The exchange of the Higgs boson and the heavier scalar states of the doublet are not included.
 
 ## Files
 
