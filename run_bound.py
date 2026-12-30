@@ -33,9 +33,9 @@ def arguments():
     p.add_argument('--mediator', type=float, metavar='M', help='mass of the mediator in MeV (default: heavy, only |Y|^2/M^2 matters)')
     p.add_argument('--ratio', type=float, metavar='R', help='mediator mass in units of the DM mass, instead of --mediator')
     p.add_argument('--sin-theta', type=float, default=0.2, help='mixing of S1 with the doublet, 0 removes the exchange of the Z (default 0.2)')
-    p.add_argument('--no-leptons', action='store_true', help='leave out the reactions of S1 with electrons and muons, as in the figures of the paper')
+    p.add_argument('--no-leptons', action='store_true', help='leave out the reactions of S1 with electrons and muons')
     p.add_argument('--heavy-nucleons', action='store_true',
-                   help='nucleons at rest without recoil and Pauli blocking in their collisions with S1, as in the figures of the paper')
+                   help='nucleons at rest without recoil and Pauli blocking in their collisions with S1')
     p.add_argument('--masses', nargs=3, metavar=('MIN', 'MAX', 'NUMBER'), default=('1', '600', '34'), help='grid of DM masses in MeV (default 1 600 34)')
     p.add_argument('--couplings', nargs=3, metavar=('MIN', 'MAX', 'NUMBER'),
                    help='grid of |Y|^2/M^2 in GeV^-2 for a heavy mediator (default 1.5e-8 0.3 34), otherwise of |Y| (default 1e-7 1 34)')

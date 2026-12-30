@@ -122,7 +122,7 @@ The command `python tests/test_supernova.py` runs the tests in about one minute.
 - Above the upper edge the DM is trapped. It can still transport heat inside the core. The criterion does not test this, and the region above the upper edge is therefore not shown as excluded.
 - Dark particles that are light and strongly coupled leave the core with the neutrinos and carry a similar luminosity. For $m_{S_1} = 40 m_F$ and $m_F$ below 0.2 MeV the luminosity stays between 1.0 and 1.1 $L_\nu$ for all large couplings, and the upper edge has no meaning there.
 - The profiles of the cores were read from published figures. They are not the data of the simulations.
-- The nucleons are a free gas. Nuclear forces suppress their collisions further at the highest densities ([astro-ph/9801082](https://arxiv.org/abs/astro-ph/9801082)). This is not included.
+- The nucleons are a free gas of point particles. Nuclear forces suppress their collisions further at the highest densities ([astro-ph/9801082](https://arxiv.org/abs/astro-ph/9801082)). This is not included.
 - Reactions of $S_1$ with electrons and photons of higher order in the electromagnetic coupling, such as the decay of plasmons into $S_1S_1^*$, are not included. The decay of plasmons is also suppressed by the small vector coupling of the electrons to the $Z$.
 - The exchange of the Higgs boson and the heavier scalar states of the doublet are not included.
 

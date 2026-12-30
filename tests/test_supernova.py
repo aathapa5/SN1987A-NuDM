@@ -132,8 +132,8 @@ def test_detailed_balance():
         assert abs(there - back).sum() < 0.05*there.sum()
 
 
-def test_luminosities_of_the_paper():
-    """Luminosities from the runs behind the figures of the paper, which used a different implementation, no charged leptons and heavy nucleons."""
+def test_earlier_implementation():
+    """Luminosities of an earlier implementation without charged leptons and with heavy nucleons."""
     with open(HERE/'reference.csv', newline='') as file:
         rows = list(csv.DictReader(file))
     for r in rows:
