@@ -108,7 +108,7 @@ The luminosity counts the energy of all dark particles that cross the neutrino s
 The command `python tests/test_supernova.py` runs the tests in about one minute.
 
 - The figures of the paper were made with an earlier implementation of the same method, without the reactions of $S_1$ with electrons and muons. With the option `--no-leptons` the edges of the excluded regions agree with it within 3%, in $|Y|^2/M^2$ for a heavy mediator and in $|Y|$ for the mass ratios of Figs. 8 and 9. The difference is larger next to the points where a region closes, because the edges are steep there.
-- @@LEPTONS@@
+- The reactions with electrons and muons change the bound very little. For a heavy mediator the upper edge for scalar DM moves by less than 0.1% in $|Y|^2/M^2$ below 90 MeV, by less than 1% below 130 MeV and by 8% at 155 MeV. For $Y_\tau$ in Figs. 8 and 9 the edges move by less than 1.5% in $|Y|$, except where they are steep. This is the case for $m_{S_1}$ between 8 and 13 MeV and above 130 MeV in Fig. 8, with changes of up to 9%, and for $m_F$ between 2.5 and 4 MeV in Fig. 9, with changes of up to 26%. The largest mass of scalar DM that is excluded for every small coupling changes from 156.7 to 157.2 MeV.
 - The rates of $S_1$ with electrons and muons agree within 1% with a Monte Carlo integration over the phase space that uses explicit Dirac matrices. With the couplings of a neutrino they agree with the rates of the neutrinos.
 - For scalar DM and for light mediators the luminosities of the earlier implementation agree within about 30% with a Monte Carlo simulation of single particles.
 - For small couplings and light DM the luminosity agrees within 2% with the volume integral of the production rate.
