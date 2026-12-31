@@ -45,7 +45,7 @@ def arguments():
                    help='use your own core from the file profiles/NAME.csv with the neutrino luminosity L_NU in erg/s, instead of hot and cold')
     p.add_argument('--point', nargs=2, type=float, metavar=('MASS', 'Y'), help='calculate only one DM mass in MeV and one coupling |Y|')
     p.add_argument('--workers', type=int, help='number of parallel processes (default: one for each processor)')
-    p.add_argument('--name', help='name of the output files in the folder results')
+    p.add_argument('--name', help='name of the output files in the folder results. Files with the same name are replaced')
     p.add_argument('--redraw', action='store_true', help='only draw the figure again, from the table of an earlier run')
     args = p.parse_args()
     if args.mediator and args.ratio:
@@ -54,7 +54,11 @@ def arguments():
     args.cores = [Core(name, float(L)) for name, L in args.core] if args.core else [Core('hot'), Core('cold')]
     args.kinds = ('scalar', 'fermion') if args.dm == 'both' else (args.dm,)
     args.couplings = args.couplings or (('1.5e-8', '0.3', '34') if args.heavy else ('1e-7', '1', '34'))
-    args.name = args.name or '_'.join([args.dm, args.flavor, 'heavy' if args.heavy else 'M%g' % args.mediator if args.mediator else 'ratio%g' % args.ratio])
+    if not args.name:                   # the name contains everything that differs from the default, except for the grids
+        parts = [args.dm, args.flavor, 'heavy' if args.heavy else 'M%g' % args.mediator if args.mediator else 'ratio%g' % args.ratio]
+        parts += ['sin%g' % args.sin_theta]*(args.sin_theta != p.get_default('sin_theta')) + ['no-leptons']*args.no_leptons
+        parts += ['heavy-nucleons']*args.heavy_nucleons + [name for name, _ in args.core or ()]
+        args.name = '_'.join(parts)
     return args
 
 

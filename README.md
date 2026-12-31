@@ -12,14 +12,20 @@ The code belongs to the paper *Neutrino-Dark Matter Interactions in Spikes: Matt
 
 ## Quick start
 
-You need Python 3.9 or later. There is nothing to compile. Download the code, install numpy, scipy and matplotlib, and start the calculation with
+You need Python 3.9 or later. There is nothing to compile. On macOS and Linux, enter these commands in a terminal.
 
 ```
 git clone https://github.com/aathapa5/SN1987A-NuDM.git
 cd SN1987A-NuDM
+python3 -m venv .venv
+source .venv/bin/activate
 python -m pip install -r requirements.txt
 python run_bound.py
 ```
+
+On Windows, replace the third and the fourth line by `py -m venv .venv` and `.venv\Scripts\activate`.
+
+The first two commands download the code. The next two create and activate a Python environment for it. The fifth command installs numpy, scipy and matplotlib in this environment. If you open a new terminal later, go to the folder `SN1987A-NuDM` and activate the environment again.
 
 The last command calculates the figure above. It takes about five minutes on four processor cores. The program uses all processor cores of the computer. The option `--workers 2` limits it to two.
 
@@ -34,6 +40,10 @@ The program writes four files into the folder `results`. Our own results are in 
 | `both_tau_heavy.csv` | Luminosity in DM for each mass and coupling, divided by the luminosity in neutrinos |
 
 A coupling is excluded if the luminosity ratios of both cores, `L_over_Lnu_hot` and `L_over_Lnu_cold`, are larger than 1. If an edge is equal to the smallest or the largest coupling of the scan, the excluded range continues beyond the scan.
+
+The file names contain the DM, the flavor, the mediator and the options for the physics that you change. They do not contain the grids of `--masses` and `--couplings`. A later run with the same name replaces the files. The option `--name NAME` chooses another name.
+
+The program finds the luminosity by iteration. If the iteration does not converge for a coupling, the program prints the message "No convergence" with the masses and the coupling. The luminosity at this point is then uncertain. You can judge it from the neighboring couplings in the table. This message does not appear for the regions of the tau neutrino in Figs. 7, 8 and 9.
 
 ## Model
 
@@ -87,6 +97,7 @@ The most useful options are
 | `--ratio 40 --point 10 1e-3` | One DM mass in MeV and one coupling, which takes about 20 seconds |
 | `--no-leptons` | Leave out the reactions of $S_1$ with electrons and muons |
 | `--heavy-nucleons` | Treat the nucleons as particles at rest, without recoil and Pauli blocking |
+| `--name NAME` | Name of the output files |
 
 The command `python run_bound.py --help` lists all options.
 
@@ -106,7 +117,7 @@ The function `supernova.scan_mass` returns the excluded range of the coupling fo
 
 You can replace the two cores by your own model.
 
-1. Write the file `profiles/NAME.csv`, with one line for each radius from the center to a point outside the neutrino sphere. The columns are `r_km`, `T_MeV`, `rho_g_cm3` and `mu_nue_MeV`. They contain the radius, the temperature, the mass density and the chemical potential of the electron neutrinos.
+1. Write the file `profiles/NAME.csv`. The first line contains the names of the columns, `r_km,T_MeV,rho_g_cm3,mu_nue_MeV`. Each of the following lines contains the values at one radius, separated by commas, from the center to a point outside the neutrino sphere. The columns are the radius, the temperature, the mass density and the chemical potential of the electron neutrinos. The file `profiles/hot.csv` is an example.
 2. Add the column `mu_numu_MeV` with the chemical potential of the muon neutrinos if the core contains muons.
 3. Add the columns `mu_e_MeV` and `mu_mu_MeV` with the chemical potentials of the electrons and muons, including their masses, if you want to include the reactions of $S_1$ with these particles.
 4. Start the program with the name of the core and its luminosity in neutrinos for a distant observer in erg/s.
@@ -114,6 +125,8 @@ You can replace the two cores by your own model.
 ```
 python run_bound.py --core NAME 5e52
 ```
+
+The results are then in the files `both_tau_heavy_NAME`.
 
 In Python the same core is
 

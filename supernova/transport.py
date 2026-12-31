@@ -299,6 +299,7 @@ class Model:
         out = (1 - coupled)*out + coupled*SURFACE_DRIFT*drift[-1]/self.T[-1]
         return forward, backward, np.where(self.escapes, out, 0)
 
+    @np.errstate(divide='ignore', over='ignore', invalid='ignore')      # false warnings of numpy before 2.4 on Macs with M4 or later
     def _densities(self, d, X):
         """Densities of all groups for given occupations X[zone, kind] of the antiparticles.
 
@@ -403,6 +404,8 @@ class Model:
             if converged:
                 break
         self.last = (Y, X) if converged else None
+        if near and not converged:                                                   # once more without the solution of the last coupling
+            return self.luminosity(Y, full, tol, steps)
         if not converged:
             warnings.warn(f'No convergence for m = {self.m:g} MeV, M = {self.M:g} MeV and |Y| = {Y:g}, the luminosity is uncertain')
         if not full:
