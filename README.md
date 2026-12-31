@@ -132,9 +132,9 @@ The code divides the core into spherical shells and the energy of the DM into gr
 
 **Production and annihilation.** A neutrino and an antineutrino annihilate into a pair of DM particles. Pairs of the mediator are included as well if the mediator is light enough. The exchange of the $Z$ adds three sources of scalar DM.
 
-- Neutrinos and antineutrinos of all three flavors annihilate into $S_1S_1^*$. The interference with the exchange of $F$ is included.
-- Electrons and muons annihilate, $e^+e^-\to S_1S_1^*$ and $\mu^+\mu^-\to S_1S_1^*$.
-- Two nucleons $N$ radiate a pair in a collision, $NN\to NNS_1S_1^*$.
+- Neutrinos and antineutrinos of all three flavors annihilate into $S_1S_1^{\ast}$. The interference with the exchange of $F$ is included.
+- Electrons and muons annihilate, $e^+e^-\to S_1S_1^{\ast}$ and $\mu^+\mu^-\to S_1S_1^{\ast}$.
+- Two nucleons $N$ radiate a pair in a collision, $NN\to NNS_1S_1^{\ast}$.
 
 **Collisions with neutrinos.** Scattering exchanges energy between the DM and the neutrinos. If the energy matches the mass of the mediator, the DM and the neutrino form a real mediator. The code follows the mediator as a second kind of particle until it decays.
 
@@ -153,8 +153,8 @@ The code divides the core into spherical shells and the energy of the DM into gr
 - **Very light DM with a large coupling.** Such particles leave the core together with the neutrinos and carry a similar luminosity. For $m_{S_1}=40 m_F$ and $m_F$ below 0.2 MeV, the luminosity stays between 1.0 and 1.1 $L_\nu$ for all large couplings. The upper edge has no meaning there.
 - **Profiles.** The profiles of the two cores were read from published figures. They are not the original data of the simulations.
 - **Nuclear forces.** The nucleons are a free gas of point particles. Nuclear forces reduce the collisions further at the highest densities ([astro-ph/9801082](https://arxiv.org/abs/astro-ph/9801082)). This effect is not included.
-- **Pairs from nucleon collisions.** The rate of $NN\to NNS_1S_1^*$ is taken from [astro-ph/0003054](https://arxiv.org/abs/astro-ph/0003054) with the parameter $\zeta=0.5$. A more complete rate ([arXiv:1906.11844](https://arxiv.org/abs/1906.11844)) is 4 to 17 times smaller in the two cores. The figures of the paper do not depend on this rate, as shown in [tests/README.md](tests/README.md).
-- **Missing reactions.** Reactions of higher order in the electromagnetic coupling, such as the decay of plasmons into $S_1S_1^*$, are not included. The exchange of the Higgs boson and of the heavier scalar states of the doublet is not included either.
+- **Pairs from nucleon collisions.** The rate of $NN\to NNS_1S_1^{\ast}$ is taken from [astro-ph/0003054](https://arxiv.org/abs/astro-ph/0003054) with the parameter $\zeta=0.5$. A more complete rate ([arXiv:1906.11844](https://arxiv.org/abs/1906.11844)) is 4 to 17 times smaller in the two cores. The figures of the paper do not depend on this rate, as shown in [tests/README.md](tests/README.md).
+- **Missing reactions.** Reactions of higher order in the electromagnetic coupling, such as the decay of plasmons into $S_1S_1^{\ast}$, are not included. The exchange of the Higgs boson and of the heavier scalar states of the doublet is not included either.
 
 ## Tests
 

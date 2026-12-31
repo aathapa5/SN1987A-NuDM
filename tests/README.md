@@ -30,7 +30,7 @@ Scalar DM is excluded for every small coupling up to a mass of 175 MeV. This lim
 - For a heavy mediator, the upper edge of scalar DM in $|Y|^2/M^2$ moves by less than 0.1% below 90 MeV, by less than 1% below 130 MeV and by 8% at 155 MeV.
 - For $Y_\tau$ in Figs. 8 and 9, the edges in $|Y|$ move by less than 1.5% at most masses. The change is larger where the edges are steep. It reaches 9% in Fig. 8 for $m_{S_1}$ between 8 and 13 MeV and above 130 MeV. It reaches 26% in Fig. 9 for $m_F$ between 2.5 and 4 MeV.
 
-**Pairs from nucleon collisions.** The figures of the paper do not depend on the rate of $NN\to NNS_1S_1^*$. Without this reaction
+**Pairs from nucleon collisions.** The figures of the paper do not depend on the rate of $NN\to NNS_1S_1^{\ast}$. Without this reaction
 
 - the upper edges in Fig. 7, and those above $|Y|=10^{-3}$ in Fig. 8, change by less than 0.01%,
 - the luminosity at small couplings changes by less than 1% at $m_{S_1}=160$ and 175 MeV,
