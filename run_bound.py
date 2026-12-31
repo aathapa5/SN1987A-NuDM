@@ -1,12 +1,13 @@
 """Region excluded by SN 1987A for dark matter that couples to neutrinos.
 
-  python run_bound.py                                            Fig. 7 of the paper, heavy mediator and tau neutrinos
+  python run_bound.py                                            heavy mediator and tau neutrinos (Fig. 7 of the paper)
   python run_bound.py --dm scalar --flavor tau --ratio 16        mediator 16 times heavier than the DM (Fig. 8)
-  python run_bound.py --dm fermion --flavor mu --mediator 10000  mediator of 10 GeV
-  python run_bound.py --dm fermion --point 10 1e-3 --ratio 40    one mass (MeV) and one coupling |Y|
+  python run_bound.py --dm fermion --flavor tau --ratio 40       mediator 40 times heavier than the DM (Fig. 9)
+  python run_bound.py --dm fermion --flavor mu --mediator 10000  mediator with a mass of 10 GeV
+  python run_bound.py --dm fermion --ratio 40 --point 10 1e-3    one DM mass (10 MeV) and one coupling (|Y| = 1e-3)
 
-The results are a table with all luminosities, a table with the edges of the excluded region and a figure, in the
-folder results. python run_bound.py --help lists all options.
+The program writes three results into the folder results: a table with all luminosities, a table with the edges of
+the excluded region, and a figure. The command  python run_bound.py --help  lists all options.
 """
 import argparse
 import csv
@@ -28,22 +29,23 @@ SYMBOL = {'scalar': ('S_1', 'F'), 'fermion': ('F', 'S_1')}
 
 def arguments():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('--dm', choices=('scalar', 'fermion', 'both'), default='both', help='S1 or F as the DM (default both)')
+    p.add_argument('--dm', choices=('scalar', 'fermion', 'both'), default='both', help='DM particle, scalar for S1 and fermion for F (default both)')
     p.add_argument('--flavor', choices=('e', 'mu', 'tau'), default='tau', help='neutrino that couples to the DM (default tau)')
-    p.add_argument('--mediator', type=float, metavar='M', help='mass of the mediator in MeV (default: heavy, only |Y|^2/M^2 matters)')
+    p.add_argument('--mediator', type=float, metavar='M', help='mass of the mediator in MeV (default: very heavy, so that only |Y|^2/M^2 matters)')
     p.add_argument('--ratio', type=float, metavar='R', help='mediator mass in units of the DM mass, instead of --mediator')
-    p.add_argument('--sin-theta', type=float, default=0.2, help='mixing of S1 with the doublet, 0 removes the exchange of the Z (default 0.2)')
+    p.add_argument('--sin-theta', type=float, default=0.2, help='sine of the mixing angle of S1 with the doublet. The value 0 removes the exchange of the Z (default 0.2)')
     p.add_argument('--no-leptons', action='store_true', help='leave out the reactions of S1 with electrons and muons')
     p.add_argument('--heavy-nucleons', action='store_true',
-                   help='nucleons at rest without recoil and Pauli blocking in their collisions with S1')
-    p.add_argument('--masses', nargs=3, metavar=('MIN', 'MAX', 'NUMBER'), default=('1', '600', '34'), help='grid of DM masses in MeV (default 1 600 34)')
+                   help='treat the nucleons as particles at rest, without recoil and Pauli blocking, in their collisions with S1')
+    p.add_argument('--masses', nargs=3, metavar=('MIN', 'MAX', 'NUMBER'), default=('1', '600', '34'), help='smallest and largest DM mass in MeV and the number of masses (default 1 600 34)')
     p.add_argument('--couplings', nargs=3, metavar=('MIN', 'MAX', 'NUMBER'),
-                   help='grid of |Y|^2/M^2 in GeV^-2 for a heavy mediator (default 1.5e-8 0.3 34), otherwise of |Y| (default 1e-7 1 34)')
+                   help='smallest and largest coupling and the number of couplings. The coupling is |Y|^2/M^2 in GeV^-2 for a heavy '
+                        'mediator (default 1.5e-8 0.3 34) and |Y| otherwise (default 1e-7 1 34)')
     p.add_argument('--core', nargs=2, action='append', metavar=('NAME', 'L_NU'),
-                   help='your own core from the file profiles/NAME.csv, with its neutrino luminosity in erg/s, instead of hot and cold')
-    p.add_argument('--point', nargs=2, type=float, metavar=('MASS', 'Y'), help='only one DM mass in MeV and one coupling |Y|')
+                   help='use your own core from the file profiles/NAME.csv with the neutrino luminosity L_NU in erg/s, instead of hot and cold')
+    p.add_argument('--point', nargs=2, type=float, metavar=('MASS', 'Y'), help='calculate only one DM mass in MeV and one coupling |Y|')
     p.add_argument('--workers', type=int, help='number of parallel processes (default: one for each processor)')
-    p.add_argument('--name', help='name of the files in the folder results')
+    p.add_argument('--name', help='name of the output files in the folder results')
     p.add_argument('--redraw', action='store_true', help='only draw the figure again, from the table of an earlier run')
     args = p.parse_args()
     if args.mediator and args.ratio:

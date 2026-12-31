@@ -1,12 +1,18 @@
 # SN1987A-NuDM
 
-This code computes the bound on the interaction of dark matter (DM) with neutrinos from the energy loss of SN 1987A. It accompanies the paper *Probing Neutrino-Dark Matter Interactions using Spikes: Matter Potential, Flavor Composition, and Radiative Neutrino Mass* (arXiv number to be added) and reproduces the supernova bound of its Figs. 7, 8 and 9.
+This code calculates the supernova bound on dark matter (DM) that interacts with neutrinos. The hot core of a supernova produces DM particles, and the particles that escape carry energy away. SN 1987A excludes a coupling if the DM carries away more energy than the neutrinos.
+
+The code belongs to the paper *Neutrino-Dark Matter Interactions in Spikes: Matter Potential, Flavor Composition, and Neutrino Mass* (to appear on the arXiv). It reproduces the supernova regions of Figs. 7, 8 and 9.
 
 ![Region excluded by SN 1987A for a heavy mediator](examples/both_tau_heavy.png)
 
+*Excluded coupling to the tau neutrino for scalar DM (left) and fermion DM (right) with a heavy mediator. The green region is excluded in both models of the supernova core. The gray lines show the edges for each core alone.*
+
+**Contents:** [Quick start](#quick-start) · [Results](#results) · [Model](#model) · [Other cases](#other-cases) · [Your own core](#your-own-core) · [Method](#method) · [Limitations](#limitations) · [Tests](#tests) · [Files](#files) · [References](#references) · [Citation](#citation)
+
 ## Quick start
 
-The code needs Python 3.9 or later with numpy, scipy and matplotlib. There is nothing to compile.
+You need Python 3.9 or later. There is nothing to compile. Download the code, install numpy, scipy and matplotlib, and start the calculation with
 
 ```
 git clone https://github.com/aathapa5/SN1987A-NuDM.git
@@ -15,13 +21,19 @@ python -m pip install -r requirements.txt
 python run_bound.py
 ```
 
-The last command computes the figure above, with the excluded regions of Fig. 7 of the paper. The program uses all processor cores of the computer, with one dark matter mass on each core at a time, and takes about five minutes on four cores. The option `--workers 2` limits it to two cores. The folder `results` then contains
+The last command calculates the figure above. It takes about five minutes on four processor cores. The program uses all processor cores of the computer. The option `--workers 2` limits it to two.
 
-- `both_tau_heavy.pdf` and `.png` with the figure,
-- `both_tau_heavy_edges.csv` with the excluded range of the coupling for each DM mass,
-- `both_tau_heavy.csv` with the luminosity for every mass and coupling of the scan.
+## Results
 
-The folder `examples` holds the same files from our run for comparison.
+The program writes four files into the folder `results`. Our own results are in the folder `examples`, so that you can compare.
+
+| File | Content |
+|---|---|
+| `both_tau_heavy.pdf`, `both_tau_heavy.png` | Figure with the excluded region |
+| `both_tau_heavy_edges.csv` | Smallest and largest excluded coupling for each DM mass |
+| `both_tau_heavy.csv` | Luminosity in DM for each mass and coupling, divided by the luminosity in neutrinos |
+
+A coupling is excluded if the luminosity ratios of both cores, `L_over_Lnu_hot` and `L_over_Lnu_cold`, are larger than 1. If an edge is equal to the smallest or the largest coupling of the scan, the excluded range continues beyond the scan.
 
 ## Model
 
@@ -31,56 +43,79 @@ The interaction is
 \mathcal{L} = -Y_\ell\,\bar{\nu}_\ell P_R F S_1^* + \mathrm{h.c.}
 ```
 
-with a Dirac fermion $F$ and a complex scalar $S_1$. The lighter of the two is the DM and the heavier one is the mediator. The scalar is a mixture of a singlet and the neutral component of a doublet. The mixing angle $s_\theta$ fixes its coupling to the $Z$.
+Here $\nu_\ell$ is the neutrino of flavor $\ell=e,\mu,\tau$, $F$ is a Dirac fermion, $S_1$ is a complex scalar and $Y_\ell$ is the coupling. The lighter of $F$ and $S_1$ is the DM with the mass $m$. The heavier one is the mediator with the mass $M$. If the mediator is much heavier than the energies in the core, the bound depends only on $|Y_\ell|^2/M^2$.
 
-A coupling is excluded if
+The scalar $S_1$ is a mixture of a singlet and the neutral component of a doublet, with the mixing angle $\theta$. It therefore couples to the $Z$ boson with $\sin^2\theta$ times the strength of a neutrino. The default is $\sin\theta=0.2$. With this value the exchange of the $Z$ alone produces enough scalar DM below a mass of 175 MeV, and the excluded region has no lower edge.
+
+A coupling is excluded if the luminosity in DM exceeds the luminosity in neutrinos,
 
 ```math
-L_{\rm DM} > L_\nu
+L_{\rm DM} > L_\nu ,
 ```
 
-one second after the bounce, where both luminosities are those for a distant observer. The condition has to hold in both models of the core.
+one second after the bounce of the core. Both luminosities are those for a distant observer. The condition has to hold in two models of the core.
 
-| Name | Core | Highest temperature | $L_\nu$ in all flavors |
+| Name | Mass of the star | Highest temperature | $L_\nu$ in all flavors |
 |---|---|---|---|
 | `hot` | 20 solar masses | 58 MeV | 7.1 × 10<sup>52</sup> erg/s |
 | `cold` | 18.8 solar masses | 39 MeV | 4.4 × 10<sup>52</sup> erg/s |
 
+The file [profiles/README.md](profiles/README.md) gives the sources of both models.
+
 ## Other cases
 
-| Command | Result |
+These commands reproduce the supernova regions of Figs. 8 and 9 for $Y_\tau$.
+
+| Figure | DM | Command | Mediator mass for $Y_\tau$ | For $Y_e$ | For $Y_\mu$ |
+|---|---|---|---|---|---|
+| 8 | scalar | `python run_bound.py --dm scalar --flavor tau --ratio 16` | $16 m$ | $13 m$ | $12 m$ |
+| 9 | fermion | `python run_bound.py --dm fermion --flavor tau --ratio 40` | $40 m$ | $40 m$ | $25 m$ |
+
+For the other flavors, replace `tau` by `e` or `mu` and use the ratio from the table. For example, `python run_bound.py --dm scalar --flavor mu --ratio 12` gives the region for $Y_\mu$ in Fig. 8.
+
+The most useful options are
+
+| Option | Meaning |
 |---|---|
-| `python run_bound.py --dm scalar --flavor tau --ratio 16` | Scalar DM with $m_F = 16 m_{S_1}$, the supernova region of Fig. 8 for $Y_\tau$. The ratios for $Y_e$ and $Y_\mu$ are 13 and 12. |
-| `python run_bound.py --dm fermion --flavor tau --ratio 40` | Fermion DM with $m_{S_1} = 40 m_F$, the supernova region of Fig. 9 for $Y_\tau$. The ratios for $Y_e$ and $Y_\mu$ are 40 and 25. |
-| `python run_bound.py --dm fermion --mediator 10000` | A mediator with a mass of 10 GeV |
-| `python run_bound.py --dm scalar --sin-theta 0` | Scalar DM without the exchange of the $Z$ |
-| `python run_bound.py --dm scalar --no-leptons` | Scalar DM without the reactions of $S_1$ with electrons and muons |
-| `python run_bound.py --dm scalar --heavy-nucleons` | Scalar DM that scatters on nucleons at rest, without their recoil and Pauli blocking |
-| `python run_bound.py --dm fermion --ratio 40 --point 10 1e-3` | One DM mass in MeV and one coupling, which takes about 20 seconds |
+| `--dm scalar`, `--dm fermion` | Choose $S_1$ or $F$ as the DM. Without this option the program calculates both. |
+| `--flavor e`, `--flavor mu`, `--flavor tau` | Neutrino that couples to the DM |
+| `--mediator 10000` | Mediator with a fixed mass in MeV, here 10 GeV |
+| `--ratio 40` | Mediator mass in units of the DM mass |
+| `--sin-theta 0` | Value of $\sin\theta$. The value 0 removes the exchange of the $Z$. |
+| `--masses 1 100 20` | 20 DM masses between 1 and 100 MeV |
+| `--couplings 1e-6 1 25` | 25 couplings between 10<sup>-6</sup> and 1. The values are $Y$, or $Y^2/M^2$ in GeV<sup>-2</sup> for a heavy mediator. |
+| `--ratio 40 --point 10 1e-3` | One DM mass in MeV and one coupling, which takes about 20 seconds |
+| `--no-leptons` | Leave out the reactions of $S_1$ with electrons and muons |
+| `--heavy-nucleons` | Treat the nucleons as particles at rest, without recoil and Pauli blocking |
 
-The options `--masses` and `--couplings` change the grids. The command `python run_bound.py --help` explains all options.
+The command `python run_bound.py --help` lists all options.
 
-The same calculation in Python is
+You can also use the code from Python.
 
 ```python
 from supernova import Model
 
 model = Model(dm='fermion', m=10, M=400, flavor='tau', core='hot')     # masses in MeV
 L = model.luminosity(1e-3)                                             # erg/s for the coupling |Y| = 1e-3
-print(L/model.core.L_nu)
+print(L/model.core.L_nu)                                               # excluded in this core if larger than 1
 ```
 
-The function `supernova.scan_mass` returns the excluded range of the coupling for one pair of masses.
+The function `supernova.scan_mass` returns the excluded range of the coupling for one DM mass and one mediator mass.
 
 ## Your own core
 
-Write a file `profiles/NAME.csv` with the columns `r_km`, `T_MeV`, `rho_g_cm3`, `mu_nue_MeV` and, for a core with muons, `mu_numu_MeV`, from the center to a radius outside the neutrino sphere. The columns `mu_e_MeV` and `mu_mu_MeV` with the chemical potentials of the electrons and muons are optional. Without them the reactions with these particles are left out. The command
+You can replace the two cores by your own model.
+
+1. Write the file `profiles/NAME.csv`, with one line for each radius from the center to a point outside the neutrino sphere. The columns are `r_km`, `T_MeV`, `rho_g_cm3` and `mu_nue_MeV`. They contain the radius, the temperature, the mass density and the chemical potential of the electron neutrinos.
+2. Add the column `mu_numu_MeV` with the chemical potential of the muon neutrinos if the core contains muons.
+3. Add the columns `mu_e_MeV` and `mu_mu_MeV` with the chemical potentials of the electrons and muons, including their masses, if you want to include the reactions of $S_1$ with these particles.
+4. Start the program with the name of the core and its luminosity in neutrinos for a distant observer in erg/s.
 
 ```
 python run_bound.py --core NAME 5e52
 ```
 
-computes the bound with this core instead of the other two, where the last number is the neutrino luminosity for a distant observer in erg/s. In Python the same core is
+In Python the same core is
 
 ```python
 from supernova import Core, Model
@@ -89,67 +124,82 @@ core = Core('NAME', L_nu=5e52)
 model = Model(dm='scalar', m=20, M=1e4, flavor='mu', core=core)
 ```
 
-The neutrino sphere is the radius at which thermal neutrinos of all flavors radiate this luminosity. It must lie between 16 and 24 km, because the zones are chosen for this range. The file [profiles/README.md](profiles/README.md) gives the sources of the two cores that come with the code.
+The code defines the neutrino sphere as the radius at which thermal neutrinos of all flavors radiate the luminosity $L_\nu$. This radius must lie between 16 and 24 km.
 
 ## Method
 
-The code solves the stationary transport equation of the DM in radial zones and energy groups.
+The code divides the core into spherical shells and the energy of the DM into groups. It then solves the stationary transport equation, in which production, annihilation, collisions and the flow between the shells balance each other. The luminosity counts the energy of all DM particles that cross the neutrino sphere and escape from the gravity of the star.
 
-- **Production and annihilation.** Pairs of DM particles come from $\nu\bar\nu$ annihilation, with Fermi-Dirac distributions and Pauli blocking. If the mediator is light enough, its pairs are included as well. For $S_1$ the exchange of the $Z$ adds the annihilation of all three neutrino flavors, with the interference, the annihilation of electrons and muons, $e^+e^-\to S_1S_1^*$ and $\mu^+\mu^-\to S_1S_1^*$, and pairs from collisions of two nucleons, $NN\to NNS_1S_1^*$.
-- **Collisions with neutrinos.** Scattering away from the pole of the mediator gives the DM a thermal energy. On the pole the DM is captured into the mediator, which is followed as a second kind of particle until it decays.
-- **Collisions with nucleons, electrons and muons.** They act on $S_1$ through the exchange of the $Z$. The electrons are degenerate, and the neutrons in the center are partly degenerate. All these rates therefore contain the exact energies and angles of the particles, with thermal motion, recoil, Pauli blocking and the mass of the target. The nucleons form a free gas with 10% protons.
-- **Gravity.** The energy at infinity is constant along a path. Particles that are bound by gravity do not reach the observer.
-- **Flow of the neutrinos.** DM that is coupled to the neutrinos drifts outwards with them.
-- **Transport.** The first two angular moments of the transport equation are solved with an Eddington factor that connects the opaque center with free streaming outside. The two helicities of $F$ are followed separately. The density of the antiparticles enters the annihilation, and the equations are repeated until it no longer changes.
+**Production and annihilation.** A neutrino and an antineutrino annihilate into a pair of DM particles. Pairs of the mediator are included as well if the mediator is light enough. The exchange of the $Z$ adds three sources of scalar DM.
 
-The luminosity counts the energy of all dark particles that cross the neutrino sphere and escape from gravity.
+- Neutrinos and antineutrinos of all three flavors annihilate into $S_1S_1^*$. The interference with the exchange of $F$ is included.
+- Electrons and muons annihilate, $e^+e^-\to S_1S_1^*$ and $\mu^+\mu^-\to S_1S_1^*$.
+- Two nucleons $N$ radiate a pair in a collision, $NN\to NNS_1S_1^*$.
 
-## Checks
+**Collisions with neutrinos.** Scattering exchanges energy between the DM and the neutrinos. If the energy matches the mass of the mediator, the DM and the neutrino form a real mediator. The code follows the mediator as a second kind of particle until it decays.
 
-The command `python tests/test_supernova.py` runs the tests in one to two minutes.
+**Collisions with nucleons, electrons and muons.** The scalar $S_1$ scatters on these particles through the exchange of the $Z$. The rates contain the exact kinematics, the thermal motion and the recoil of the target and Pauli blocking. The nucleons form a free gas with 10% protons.
 
-- An earlier implementation of the same method leaves out the reactions of $S_1$ with electrons and muons and takes the nucleons at rest. With the options `--no-leptons --heavy-nucleons` the edges of the excluded regions agree with it within 3%, in $|Y|^2/M^2$ for a heavy mediator and in $|Y|$ for the mass ratios of Figs. 8 and 9. The difference is larger next to the points where a region closes, because the edges are steep there.
-- The reactions with electrons and muons change the bound very little. For a heavy mediator the upper edge for scalar DM moves by less than 0.1% in $|Y|^2/M^2$ below 90 MeV, by less than 1% below 130 MeV and by 8% at 155 MeV. For $Y_\tau$ in Figs. 8 and 9 the edges move by less than 1.5% in $|Y|$, except where they are steep. This is the case for $m_{S_1}$ between 8 and 13 MeV and above 130 MeV in Fig. 8, with changes of up to 9%, and for $m_F$ between 2.5 and 4 MeV in Fig. 9, with changes of up to 26%.
-- The recoil, the thermal motion and the Pauli blocking of the nucleons reduce their collisions with $S_1$, and more scalar DM leaves the core. The upper edge in $|Y|$ rises by 1% at 60 MeV, 5% at 86 MeV, 13% at 105 MeV, 30% at 127 MeV and a factor of two at 155 MeV. The largest mass of scalar DM that is excluded for every small coupling changes from 157 to 175 MeV. A second program with the time-dependent transport of $S_1$ and of the neutrinos gives 178 MeV. The edges for fermion DM do not change.
-- The rates of $S_1$ with electrons, muons and nucleons agree within 1% with a Monte Carlo integration over the phase space that uses explicit Dirac matrices. For electrons and muons the second program derives the squared amplitudes from the Lagrangian and gives the same rates within 0.2%. With the couplings of a neutrino they agree with the rates of the neutrinos.
-- The second program derives all reactions from the Lagrangian and follows the neutrinos together with the DM. We compared 38 points on the edges for $Y_\tau$ and the mass ratios of Figs. 8 and 9. For fermion DM the edges agree within 3% in $|Y|$ at 29, 97 and 190 MeV. At 13 MeV the upper edge of the second program is 6 to 8% higher, because the DM carries tau neutrinos along and their flow grows. This code keeps the flow of the neutrinos fixed, and its upper edge is on the safe side.
-- For scalar DM the upper edges of both programs agree within 5% in $|Y|$ from 15 to 97 MeV. At 140 and 160 MeV the second program gives an upper edge that is higher by 1 to 3% in the hot core and by 9 to 16% in the cold core. At 11 MeV the luminosity hardly changes with the coupling for $|Y|$ between $0.9\times10^{-3}$ and $3.4\times10^{-3}$, and the two luminosities agree within 4 to 17%.
-- For scalar DM and for light mediators the luminosities of the earlier implementation agree within about 30% with a Monte Carlo simulation of single particles.
-- For small couplings and light DM the luminosity agrees within 2% with the volume integral of the production rate.
-- Twice as many zones and 60 instead of 40 energy groups change the luminosity by about 1%.
+**Motion of the neutrinos.** The neutrinos diffuse outwards and drag the DM along.
 
-## Limits of the calculation
+**Gravity.** The code includes the redshift of the energy. Particles that are bound by gravity do not contribute to the luminosity.
 
-- The core is a fixed background. The code does not follow its cooling.
-- Above the upper edge the DM is trapped. It can still transport heat inside the core. The criterion does not test this, and the region above the upper edge is therefore not shown as excluded.
-- Dark particles that are light and strongly coupled leave the core with the neutrinos and carry a similar luminosity. For $m_{S_1} = 40 m_F$ and $m_F$ below 0.2 MeV the luminosity stays between 1.0 and 1.1 $L_\nu$ for all large couplings, and the upper edge has no meaning there.
-- The profiles of the cores were read from published figures. They are not the data of the simulations.
-- The nucleons are a free gas of point particles. Nuclear forces suppress their collisions further at the highest densities ([astro-ph/9801082](https://arxiv.org/abs/astro-ph/9801082)). This is not included.
-- The rate of $NN\to NNS_1S_1^*$ is that of [astro-ph/0003054](https://arxiv.org/abs/astro-ph/0003054) with $\zeta=0.5$. The rate of the second program contains the exchange of a $\rho$ meson, effective masses, the degeneracy and the multiple scattering of the nucleons ([arXiv:1906.11844](https://arxiv.org/abs/1906.11844)), and it is 4 to 17 times smaller in the two cores. The figures of the paper do not depend on this rate. Without these pairs the upper edges in Fig. 7 and those above $|Y|=10^{-3}$ in Fig. 8 change by less than 0.01%, and at small couplings the luminosity changes by less than 1% at $m_{S_1}=160$ and 175 MeV. The upper edges at $|Y|$ between $10^{-7}$ and $10^{-5}$, for $m_{S_1}$ up to 11 MeV and a mediator 16 times heavier, change by 6 to 28%.
-- Reactions of $S_1$ with electrons and photons of higher order in the electromagnetic coupling, such as the decay of plasmons into $S_1S_1^*$, are not included. The decay of plasmons is also suppressed by the small vector coupling of the electrons to the $Z$.
-- The exchange of the Higgs boson and the heavier scalar states of the doublet are not included.
+**Transport.** The code solves the first two angular moments of the transport equation. An Eddington factor connects the opaque center with free streaming outside. The two helicities of $F$ are followed separately. The annihilation rate depends on the density of the antiparticles, so the code repeats the solution until this density no longer changes.
+
+## Limitations
+
+- **Fixed core.** The code uses the core at one second after the bounce. It does not follow the cooling, and the DM does not change the core.
+- **Trapped DM.** Above the upper edge of the excluded region the DM is trapped. It can still transport heat inside the core. The code does not test this effect, so a coupling above the upper edge is not necessarily allowed.
+- **Very light DM with a large coupling.** Such particles leave the core together with the neutrinos and carry a similar luminosity. For $m_{S_1}=40 m_F$ and $m_F$ below 0.2 MeV, the luminosity stays between 1.0 and 1.1 $L_\nu$ for all large couplings. The upper edge has no meaning there.
+- **Profiles.** The profiles of the two cores were read from published figures. They are not the original data of the simulations.
+- **Nuclear forces.** The nucleons are a free gas of point particles. Nuclear forces reduce the collisions further at the highest densities ([astro-ph/9801082](https://arxiv.org/abs/astro-ph/9801082)). This effect is not included.
+- **Pairs from nucleon collisions.** The rate of $NN\to NNS_1S_1^*$ is taken from [astro-ph/0003054](https://arxiv.org/abs/astro-ph/0003054) with the parameter $\zeta=0.5$. A more complete rate ([arXiv:1906.11844](https://arxiv.org/abs/1906.11844)) is 4 to 17 times smaller in the two cores. The figures of the paper do not depend on this rate, as shown in [tests/README.md](tests/README.md).
+- **Missing reactions.** Reactions of higher order in the electromagnetic coupling, such as the decay of plasmons into $S_1S_1^*$, are not included. The exchange of the Higgs boson and of the heavier scalar states of the doublet is not included either.
+
+## Tests
+
+The command
+
+```
+python tests/test_supernova.py
+```
+
+runs the tests in one to two minutes. The table shows how accurate the rates and the solution are.
+
+| Quantity | Compared with | Agreement |
+|---|---|---|
+| Rates of $S_1$ with electrons, muons and nucleons | Monte Carlo integration over the phase space with explicit Dirac matrices | 1% |
+| Rates of $S_1$ with electrons and muons | Squared amplitudes that a second program derives from the Lagrangian | 0.2% |
+| Luminosity for small couplings and light DM | Volume integral of the production rate | 2% |
+| Luminosity | Twice as many shells, and 60 instead of 40 energy groups | about 1% |
+| Edges of the excluded regions, with `--no-leptons --heavy-nucleons` | Earlier program with the same method and the same approximations | 3% |
+
+The last comparison refers to $|Y|^2/M^2$ for a heavy mediator and to $|Y|$ for the mass ratios of Figs. 8 and 9. The difference is larger where an excluded region closes, because the edges are steep there. For scalar DM and for light mediators, the luminosities of the earlier program agree within about 30% with a Monte Carlo simulation of single particles.
+
+The file [tests/README.md](tests/README.md) describes a comparison with a time-dependent program and the effect of single reactions on the bound.
 
 ## Files
 
 | File | Content |
 |---|---|
-| `run_bound.py` | Scan, tables and figure |
-| `supernova/core.py` | Profiles, redshift, neutrino sphere and flow of the neutrinos |
+| `run_bound.py` | Program that scans the masses and couplings and writes the tables and the figure |
+| `supernova/core.py` | Profiles of the core, redshift, neutrino sphere and flow of the neutrinos |
 | `supernova/rates.py` | Cross sections and rates |
 | `supernova/transport.py` | Transport equation and luminosity |
 | `supernova/bound.py` | Excluded range of the coupling |
-| `profiles` | The two cores |
-| `examples` | Tables and figures of our runs |
-| `tests` | Tests and reference luminosities |
+| `profiles` | Data of the two cores |
+| `examples` | Our results for Figs. 7, 8 and 9 |
+| `tests` | Tests, reference luminosities and comparisons |
 
 ## References
 
-- The criterion and the cold core are described in A. Caputo, G. Raffelt and E. Vitagliano, [arXiv:2109.03244](https://arxiv.org/abs/2109.03244). The simulation of this core is from R. Bollig, W. DeRocco, P. W. Graham and H.-T. Janka, [arXiv:2005.07141](https://arxiv.org/abs/2005.07141).
-- The hot core is described in C. V. Cappiello, P. S. B. Dev and A. V. Patwardhan, [arXiv:2503.09691](https://arxiv.org/abs/2503.09691). Another public code for DM that couples to neutrinos is [SupernovaDM](https://github.com/ccapp413/SupernovaDM), which belongs to [arXiv:2611.17604](https://arxiv.org/abs/2611.17604).
-- The rate of nucleon bremsstrahlung is from T. A. Thompson, A. Burrows and J. E. Horvath, [astro-ph/0003054](https://arxiv.org/abs/astro-ph/0003054).
+- **Criterion and cold core.** A. Caputo, G. Raffelt and E. Vitagliano, [arXiv:2109.03244](https://arxiv.org/abs/2109.03244). The simulation of the cold core is from R. Bollig, W. DeRocco, P. W. Graham and H.-T. Janka, [arXiv:2005.07141](https://arxiv.org/abs/2005.07141).
+- **Hot core.** C. V. Cappiello, P. S. B. Dev and A. V. Patwardhan, [arXiv:2503.09691](https://arxiv.org/abs/2503.09691).
+- **Nucleon bremsstrahlung.** T. A. Thompson, A. Burrows and J. E. Horvath, [astro-ph/0003054](https://arxiv.org/abs/astro-ph/0003054).
+- **Another public code** for DM that couples to neutrinos is [SupernovaDM](https://github.com/ccapp413/SupernovaDM), which belongs to [arXiv:2611.17604](https://arxiv.org/abs/2611.17604).
 
-## Author
+## Citation
 
-Anil Thapa
+If you use this code, please cite the paper named at the top of this page.
 
-If you use this code, please cite the paper. The code was written with the help of Claude Opus 5.6 (Anthropic) and is available under the [MIT License](LICENSE).
+Author: Anil Thapa. The code was written with the help of Claude Opus 5.6 (Anthropic). It is available under the [MIT License](LICENSE).

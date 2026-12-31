@@ -1,4 +1,4 @@
-"""Rates of the dark particles in the neutrino gas and among the nucleons of the core.
+"""Rates of the dark particles in collisions with the neutrinos, nucleons, electrons and muons of the core.
 
 The interaction is  L = -Y nubar_l P_R F S1^* + h.c.  with a Dirac fermion F and a complex scalar S1.
 The lighter of the two is the dark matter (DM), the heavier one is the mediator. S1 also couples to the

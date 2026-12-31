@@ -1,4 +1,4 @@
-"""Checks of the code, about one minute. Run them with  python tests/test_supernova.py  or with pytest."""
+"""Tests of the code, which take one to two minutes. Run them with  python tests/test_supernova.py  or with pytest."""
 import csv
 import sys
 from pathlib import Path
